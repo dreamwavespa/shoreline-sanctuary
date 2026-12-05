@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
-import { isJewelryPearl, JEWELRY_KIND_DETAILS, jewelryMaterialIds, JewelryKind } from "@/lib/jewelry";
+import { isJewelryPearl, JEWELRY_CHARM_IDS, JEWELRY_KIND_DETAILS, jewelryMaterialIds, JewelryKind } from "@/lib/jewelry";
 import { SCENES } from "@/lib/media";
 import { CustomJewelryPiece, useGame } from "@/lib/store";
 
@@ -18,7 +18,7 @@ function MaterialIcon({ itemId, size = 36 }: { itemId: string; size?: number }) 
 }
 
 function materialGroup(itemId: string) {
-  if (itemId.startsWith("charm-") || itemId.startsWith("pendant-")) return "Charms & Pendants";
+  if (JEWELRY_CHARM_IDS.includes(itemId) || itemId.startsWith("pendant-")) return "Charms & Pendants";
   if (isJewelryPearl(itemId)) return "Pearls";
   if (itemId.startsWith("glass-")) return "Sea Glass";
   if (itemId.startsWith("shell-") || itemId === "iridescent-shell") return "Shells";

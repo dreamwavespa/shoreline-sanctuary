@@ -15,6 +15,14 @@ export function isJewelryPearl(itemId: string): boolean {
   return ITEMS[itemId]?.category === "pearl" || ADDITIONAL_PEARL_IDS.includes(itemId);
 }
 
+export const JEWELRY_CHARM_IDS: readonly string[] = [
+  "charm-green-leaf",
+  "tide-trinket-shell",
+  "lobster-charm",
+  "orion-star-charm",
+  "moon-charm",
+];
+
 const JEWELRY_MATERIAL_IDS = [...new Set([
   "pearl-silver", "pearl-pink", "pearl-black", "pearl-green", "pearl-amber", "pearl-blue",
   "pearl-yellow", "pearl-purple", "pearl-orange", "pearl-red", "pearl-white", "pearl-rainbow", "pearl-gold", "pearl-glow-dark",
@@ -22,7 +30,7 @@ const JEWELRY_MATERIAL_IDS = [...new Set([
   "glass-green", "glass-white", "glass-amber", "glass-teal", "glass-blue", "glass-pink", "glass-purple", "glass-red", "glass-rainbow", "glass-aquamarine-glow",
   "shell-scallop", "shell-whelk", "shell-cowrie", "shell-clam", "shell-conch", "shell-abalone", "shell-nautilus", "shell-murex", "shell-opal-rare", "iridescent-shell",
   "raw-stone", "raw-pebbles", "moonstone", "moss-agate", "carnelian",
-  "charm-green-leaf", "pendant-red-apple",
+  ...JEWELRY_CHARM_IDS, "pendant-red-apple",
   ...Object.keys(ITEMS).filter(isJewelryPearl),
 ])];
 
