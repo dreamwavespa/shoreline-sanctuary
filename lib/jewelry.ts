@@ -15,7 +15,7 @@ export function isJewelryPearl(itemId: string): boolean {
   return ITEMS[itemId]?.category === "pearl" || ADDITIONAL_PEARL_IDS.includes(itemId);
 }
 
-export const JEWELRY_MATERIAL_IDS = [...new Set([
+const JEWELRY_MATERIAL_IDS = [...new Set([
   "pearl-silver", "pearl-pink", "pearl-black", "pearl-green", "pearl-amber", "pearl-blue",
   "pearl-yellow", "pearl-purple", "pearl-orange", "pearl-red", "pearl-white", "pearl-rainbow", "pearl-gold", "pearl-glow-dark",
   "pearl-deepsea", "mother-of-pearl",
@@ -25,6 +25,12 @@ export const JEWELRY_MATERIAL_IDS = [...new Set([
   "charm-green-leaf", "pendant-red-apple",
   ...Object.keys(ITEMS).filter(isJewelryPearl),
 ])];
+
+const RING_MATERIAL_IDS = ["sea-diamond", ...JEWELRY_MATERIAL_IDS];
+
+export function jewelryMaterialIds(kind: JewelryKind): readonly string[] {
+  return kind === "ring" ? RING_MATERIAL_IDS : JEWELRY_MATERIAL_IDS;
+}
 
 export function materialValue(itemId: string): number {
   const item = ITEMS[itemId];
@@ -46,6 +52,7 @@ export function calculateJewelryValue(kind: JewelryKind, materials: string[]): n
 }
 
 export function defaultJewelryName(kind: JewelryKind, materials: string[]): string {
+  if (kind === "ring" && materials[0] === "sea-diamond") return "Sea Diamond Ring";
   const pearlId = materials.find(isJewelryPearl);
   const label = JEWELRY_KIND_DETAILS[kind].label;
   if (pearlId) {

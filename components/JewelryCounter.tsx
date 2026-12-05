@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
-import { isJewelryPearl, JEWELRY_KIND_DETAILS, JEWELRY_MATERIAL_IDS, JewelryKind } from "@/lib/jewelry";
+import { isJewelryPearl, JEWELRY_KIND_DETAILS, jewelryMaterialIds, JewelryKind } from "@/lib/jewelry";
 import { SCENES } from "@/lib/media";
 import { CustomJewelryPiece, useGame } from "@/lib/store";
 
@@ -46,7 +46,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
     return counts;
   }, [materials]);
 
-  const ownedMaterials = JEWELRY_MATERIAL_IDS.filter((itemId) => (state.inventory[itemId] || 0) > 0);
+  const ownedMaterials = jewelryMaterialIds(kind ?? "necklace").filter((itemId) => (state.inventory[itemId] || 0) > 0);
   const groupedMaterials = ["Charms & Pendants", "Pearls", "Sea Glass", "Shells", "Stones"].map((group) => ({
     group,
     items: ownedMaterials.filter((itemId) => materialGroup(itemId) === group),
@@ -178,7 +178,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
                 {(Object.keys(JEWELRY_KIND_DETAILS) as JewelryKind[]).map((option) => {
                   const details = JEWELRY_KIND_DETAILS[option];
                   const foundationCount = state.inventory[details.foundationId] || 0;
-                  const materialCount = JEWELRY_MATERIAL_IDS.reduce((sum, itemId) => sum + (state.inventory[itemId] || 0), 0);
+                  const materialCount = jewelryMaterialIds(option).reduce((sum, itemId) => sum + (state.inventory[itemId] || 0), 0);
                   const available = foundationCount > 0 && materialCount >= details.slots;
                   return (
                     <button key={option} type="button" disabled={!available} onClick={() => chooseKind(option)} className="min-h-32 rounded-2xl bg-white p-4 text-center shadow ring-1 ring-purple-200 active:scale-[0.98] disabled:bg-stone-100 disabled:text-stone-500">

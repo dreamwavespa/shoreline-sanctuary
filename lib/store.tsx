@@ -19,7 +19,7 @@ import { QuestDef } from "./quests";
 import { favoriteGiftDiscoveryKey, MAEVE_GIFT_IDS, VILLAGERS } from "./villagers";
 import { getShopDateKey, SEAWEED_DISCOVERIES, seaweedSalePrice, SHOP_STOCK, GLAZE_PACKS } from "./shop";
 import { FOUND_BOTTLE_BONUSES, FOUND_BOTTLE_MESSAGES } from "./bottleFinds";
-import { calculateJewelryValue, defaultJewelryName, JEWELRY_KIND_DETAILS, JEWELRY_MATERIAL_IDS, JewelryKind } from "./jewelry";
+import { calculateJewelryValue, defaultJewelryName, JEWELRY_KIND_DETAILS, jewelryMaterialIds, JewelryKind } from "./jewelry";
 import { BOO_SAND_IDS, calculateSandBottleValue, CUSTOM_SAND_ACCENT_IDS, CUSTOM_SAND_IDS, defaultSandBottleName, getBooSands, getStardustNight, localDateKey } from "./customSandArt";
 import { getScheduleStatus } from "./schedule";
 import { getTravelingMerchantStock, isShelbyBlueprintNeeded } from "./travelingMerchants";
@@ -3117,7 +3117,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
 
   const createCustomJewelry = (kind: JewelryKind, materials: string[], requestedName?: string) => {
     const details = JEWELRY_KIND_DETAILS[kind];
-    if (!details || materials.length !== details.slots || materials.some((id) => !(JEWELRY_MATERIAL_IDS as readonly string[]).includes(id))) {
+    if (!details || materials.length !== details.slots || materials.some((id) => !jewelryMaterialIds(kind).includes(id))) {
       return { ok: false };
     }
 
