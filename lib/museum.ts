@@ -1,0 +1,108 @@
+import { ITEMS } from "./items";
+
+export const MUSEUM_BOTTLE = "barnabys-museum";
+export const MUSEUM_KEY = "antique-museum-key";
+export const FOSSIL = "tidepool-ammonite-fossil";
+
+export const MUSEUM_CASES = [
+  { name: "Rare Pearls", ids: Object.keys(ITEMS).filter(id => ITEMS[id].category === "pearl" || ["pearl-deepsea", "advent-snowflake-pearls"].includes(id)) },
+  { name: "Crystals", ids: ["ancient-tide-crystal", "shoreline-looking-glass", "winter-everlasting-ice-crystal", "cave-calcite", "rough-enhydro", "included-quartz", "glowing-fluorite", "tidal-heart", "polished-enhydro", "sea-diamond"] },
+  { name: "Shells", ids: Object.keys(ITEMS).filter(id => (ITEMS[id].category === "shell" && id !== "shell-sanddollar") || ["whispering-seashell", "trophy-nautilus"].includes(id)) },
+  { name: "Fossils", ids: [FOSSIL] },
+];
+
+const coveFinds = ["ancient-tide-crystal", "rainbow-clear-pearl", "whispering-seashell", "shoreline-looking-glass", FOSSIL];
+const caveFinds = ["cave-calcite", "rough-enhydro", "included-quartz", "glowing-fluorite", "tidal-heart", "polished-enhydro"];
+
+export function museumFindHint(id: string): string | undefined {
+  if (coveFinds.includes(id)) return "Search the deeper Tide Pool in the Cove.";
+  if (caveFinds.includes(id)) return "Explore the offshore Crystal Cave and its crystal activities.";
+  if (id.startsWith("winter-")) return "Look for winter finds around Snowy’s Winter Cove.";
+  if (["pearl-cream", "pearl-chocolate", "pearl-globe"].includes(id)) return "Look for this pearl in the Hidden Cove.";
+  if (id === "advent-snowflake-pearls") return "Check the Christmas Advent gifts.";
+  if (id === "sea-diamond") return "Get to know Kaiana and check her friendship rewards.";
+  if (id === "trophy-nautilus") return "Follow the Marine Biologist’s bottle quest.";
+}
+
+const supplies = {
+  "sea-glitter": { id: "glitter", count: 2, label: "2 Sea Glitter" },
+  "glowing-wax": { id: "glowing-wax", count: 1, label: "1 Glowing Wax" },
+  "sand-dollars": { id: null, count: 3, label: "3 Sand Dollars" },
+  driftwood: { id: "raw-driftwood-arch", count: 2, label: "2 Driftwood" },
+};
+
+export type MuseumSupply = keyof typeof supplies;
+export const MUSEUM_SUPPLIES = Object.entries(supplies) as [MuseumSupply, (typeof supplies)[MuseumSupply]][];
+
+const collectorFinds = [FOSSIL, "ancient-tide-crystal", "rainbow-clear-pearl", "whispering-seashell", "winter-everlasting-ice-crystal"];
+
+export function museumSwapOffer(day: string) {
+  const week = Math.floor(Date.parse(day + "T00:00:00Z") / 604_800_000);
+  return { week, itemId: collectorFinds[week % collectorFinds.length] };
+}
+
+export interface MuseumState {
+  opened: boolean;
+  displayed: string[];
+  lastSwapWeek: number | null;
+  fossilRubbing: boolean;
+}
+
+export const EMPTY_MUSEUM: MuseumState = { opened: false, displayed: [], lastSwapWeek: null, fossilRubbing: false };
+
+export type MuseumAction =
+  | { type: "unlock" | "rub" }
+  | { type: "display" | "return" | "swap"; itemId: string }
+  | { type: "trade"; itemId: string; supply: MuseumSupply };
+
+type MuseumInventory = { museum: MuseumState; inventory: Record<string, number>; sandDollars: number };
+
+export function hasMuseumSpare(state: MuseumInventory, id: string) {
+  return (state.inventory[id] || 0) > (state.museum.displayed.includes(id) ? 0 : 1);
+}
+
+export function updateMuseum(state: MuseumInventory, action: MuseumAction, day: string) {
+  const { museum, inventory, sandDollars } = state;
+  const change = (patch: Partial<MuseumInventory>, message: string) => ({ next: { ...state, ...patch }, message });
+  if (action.type === "unlock") {
+    if (museum.opened || !inventory[MUSEUM_KEY]) return null;
+    return change({ museum: { ...museum, opened: true }, inventory: { ...inventory, [MUSEUM_KEY]: inventory[MUSEUM_KEY] - 1 } },
+      "Barnaby unlocked Shoreline Museum! The entrance is in the Lighthouse Library.");
+  }
+  if (!museum.opened) return null;
+  if (action.type === "rub") {
+    if (museum.fossilRubbing || !(inventory[FOSSIL] > 0 || museum.displayed.includes(FOSSIL))) return null;
+    return change({ museum: { ...museum, fossilRubbing: true } }, "Barnaby made a fossil rubbing for the Lighthouse Library.");
+  }
+  if (!("itemId" in action)) return null;
+  const id = action.itemId;
+  if (!MUSEUM_CASES.some(group => group.ids.includes(id))) return null;
+  const { name } = ITEMS[id];
+  const count = inventory[id] || 0;
+  const displayed = museum.displayed.includes(id);
+  if (action.type === "display") {
+    if (!count || displayed) return null;
+    return change({ museum: { ...museum, displayed: [...museum.displayed, id] }, inventory: { ...inventory, [id]: count - 1 } },
+      `${name} is now on display.`);
+  }
+  if (action.type === "return") {
+    if (!displayed) return null;
+    return change({ museum: { ...museum, displayed: museum.displayed.filter(item => item !== id) }, inventory: { ...inventory, [id]: count + 1 } },
+      `${name} was returned to your inventory.`);
+  }
+  if (!hasMuseumSpare(state, id)) return null;
+  if (action.type === "swap") {
+    const offer = museumSwapOffer(day);
+    if (museum.lastSwapWeek === offer.week || ITEMS[id].rarity !== "rare" || id === offer.itemId ||
+      inventory[offer.itemId] > 0 || museum.displayed.includes(offer.itemId)) return null;
+    return change({ museum: { ...museum, lastSwapWeek: offer.week }, inventory: { ...inventory, [id]: count - 1, [offer.itemId]: 1 } },
+      `Barnaby swapped your spare ${name} for ${ITEMS[offer.itemId].name}.`);
+  }
+  if (action.type !== "trade") return null;
+  const supply = supplies[action.supply];
+  if (!supply) return null;
+  const nextInventory = { ...inventory, [id]: count - 1 };
+  if (supply.id) nextInventory[supply.id] = (nextInventory[supply.id] || 0) + supply.count;
+  return change({ inventory: nextInventory, sandDollars: sandDollars + (supply.id ? 0 : supply.count) },
+    `Barnaby traded your spare ${name} for ${supply.label}.`);
+}

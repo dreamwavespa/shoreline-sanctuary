@@ -10,6 +10,7 @@ import { checkedThisShorelineDay, shorelineDayKey } from "@/lib/shoreline-day";
 import { useShorelineDay } from "./useShorelineDay";
 import { nextTrapReleaseMilestone, TRAP_DESTINATIONS, type TrapCreature } from "@/lib/coveLobsterTrap";
 import ShellMatch from "./ShellMatch";
+import { BarnabyCoveVisit } from "./BarnabyMuseum";
 
 interface Spot {
   key: string;
@@ -455,7 +456,7 @@ export default function CoveScene() {
           );
         })}
       </div>
-      <div className="mx-auto max-w-[780px] px-4 py-4"><button ref={collectionButtonRef} type="button" onClick={() => { setShowCollection(true); setShowChest(false); setDockOpen(false); }} className="min-h-12 w-full rounded-xl bg-teal-900 px-4 py-3 font-bold text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-500">Open Cove Treasures Collection</button></div>
+      <div className="mx-auto max-w-[780px] px-4 py-4"><button ref={collectionButtonRef} type="button" onClick={() => { setShowCollection(true); setShowChest(false); setDockOpen(false); }} className="min-h-12 w-full rounded-xl bg-teal-900 px-4 py-3 font-bold text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-500">Open Cove Treasures Collection</button><BarnabyCoveVisit /></div>
       {(showChest || dockOpen || showCollection || showLowTide || showTrap) && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/70 p-3 sm:p-6">
           <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={showTrap ? "Cove lobster trap" : showLowTide ? "Unusually low tide Cove discoveries" : showCollection ? "Cove Treasures collection" : dockOpen ? "Cove Dock activities" : "Treasure chest activities"}

@@ -18,6 +18,7 @@ import { SFX_FILES } from "./media";
 import { QuestDef } from "./quests";
 import { favoriteGiftDiscoveryKey, MAEVE_GIFT_IDS, VILLAGERS } from "./villagers";
 import { getShopDateKey, SEAWEED_DISCOVERIES, seaweedSalePrice, SHOP_STOCK, GLAZE_PACKS } from "./shop";
+import { EMPTY_MUSEUM, MUSEUM_BOTTLE, MUSEUM_KEY, updateMuseum, type MuseumAction, type MuseumState } from "./museum";
 import { FOUND_BOTTLE_BONUSES, FOUND_BOTTLE_MESSAGES } from "./bottleFinds";
 import { calculateJewelryValue, defaultJewelryName, JEWELRY_KIND_DETAILS, jewelryMaterialIds, JewelryKind } from "./jewelry";
 import { BOO_SAND_IDS, calculateSandBottleValue, CUSTOM_SAND_ACCENT_IDS, CUSTOM_SAND_IDS, defaultSandBottleName, getBooSands, getStardustNight, localDateKey } from "./customSandArt";
@@ -223,6 +224,7 @@ interface GameState {
   sandDollars: number;
   seaweedDiscoveryPurchases: string[];
   foundBottleMessages: string[];
+  museum: MuseumState;
   customJewelry: CustomJewelryPiece[];
   customSandBottles: CustomSandBottle[];
   flowerArrangements: SavedFlowerArrangement[];
@@ -408,6 +410,7 @@ const DEFAULT_STATE: GameState = {
   sandDollars: 8,
   seaweedDiscoveryPurchases: [],
   foundBottleMessages: [],
+  museum: EMPTY_MUSEUM,
   customJewelry: [],
   customSandBottles: [],
   flowerArrangements: [],
@@ -644,6 +647,7 @@ interface Ctx {
   completeOlliRingToss: (score: number) => { rewarded: boolean; bestScore: number };
   sellToSeaweed: (itemId: string) => boolean;
   collectSeaWater: () => void;
+  barnabyMuseumAction: (action: MuseumAction) => string | null;
   inspectFoundBottle: () => { messageId: string; bonusItemId: string | null } | null;
   createCustomJewelry: (kind: JewelryKind, materials: string[], name?: string) => { ok: boolean; piece?: CustomJewelryPiece };
   toggleCustomJewelryFavorite: (pieceId: string) => void;
@@ -754,6 +758,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         setState({
           ...DEFAULT_STATE,
           ...parsed,
+          museum: { ...EMPTY_MUSEUM, ...parsed.museum },
           crystalBowl,
           retreatPostcards,
           coveLobsterTrap: parsed.coveLobsterTrap ?? readLegacyCoveLobsterTrap(localStorage),
@@ -2721,30 +2726,45 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     toast("Collected 1 Jar of Sea Water at the ocean's edge!");
   };
 
+  const barnabyMuseumAction = (action: MuseumAction) => {
+    const current = stateRef.current;
+    const result = updateMuseum(current, action, shorelineDayKey());
+    if (!result) return null;
+    const next = { ...current, ...result.next };
+    stateRef.current = next;
+    setState(next);
+    play(action.type === "unlock" ? "questComplete" : "sparkle");
+    return result.message;
+  };
+
   const inspectFoundBottle = () => {
-    if ((stateRef.current.inventory["sealed-frosted-bottle"] || 0) < 1) return null;
+    const current = stateRef.current;
+    if ((current.inventory["sealed-frosted-bottle"] || 0) < 1) return null;
     const unreadMessages = FOUND_BOTTLE_MESSAGES.filter(
-      (message) => !stateRef.current.foundBottleMessages.includes(message.id)
+      (message) => !current.foundBottleMessages.includes(message.id)
     );
-    const messagePool = unreadMessages.length ? unreadMessages : FOUND_BOTTLE_MESSAGES;
-    const message = unreadMessages.find((entry) => entry.id === "sands-of-time") || messagePool[Math.floor(Math.random() * messagePool.length)];
-    const bonusItemId = message.id === "sands-of-time" ? "hourglass-cap" : Math.random() < 0.35
-      ? FOUND_BOTTLE_BONUSES[Math.floor(Math.random() * FOUND_BOTTLE_BONUSES.length)]
+    const messagePool = unreadMessages.length ? unreadMessages : FOUND_BOTTLE_MESSAGES.filter(entry => entry.id !== MUSEUM_BOTTLE);
+    const message = unreadMessages.find(entry => entry.id === "sands-of-time")
+      || unreadMessages.find(entry => entry.id === MUSEUM_BOTTLE)
+      || messagePool[Math.floor(Math.random() * messagePool.length)];
+    const bonusItemId = message.id === MUSEUM_BOTTLE ? MUSEUM_KEY
+      : message.id === "sands-of-time" ? "hourglass-cap"
+      : Math.random() < 0.35 ? FOUND_BOTTLE_BONUSES[Math.floor(Math.random() * FOUND_BOTTLE_BONUSES.length)]
       : null;
 
-    setState((s) => {
-      const inventory = { ...s.inventory };
-      inventory["sealed-frosted-bottle"] = Math.max(0, (inventory["sealed-frosted-bottle"] || 0) - 1);
-      inventory["empty-glass-bottle"] = (inventory["empty-glass-bottle"] || 0) + 1;
-      if (bonusItemId) inventory[bonusItemId] = (inventory[bonusItemId] || 0) + 1;
-      return {
-        ...s,
-        inventory,
-        foundBottleMessages: s.foundBottleMessages.includes(message.id)
-          ? s.foundBottleMessages
-          : [...s.foundBottleMessages, message.id],
-      };
-    });
+    const inventory = { ...current.inventory };
+    inventory["sealed-frosted-bottle"] -= 1;
+    inventory["empty-glass-bottle"] = (inventory["empty-glass-bottle"] || 0) + 1;
+    if (bonusItemId) inventory[bonusItemId] = (inventory[bonusItemId] || 0) + 1;
+    const next = {
+      ...current,
+      inventory,
+      foundBottleMessages: current.foundBottleMessages.includes(message.id)
+        ? current.foundBottleMessages
+        : [...current.foundBottleMessages, message.id],
+    };
+    stateRef.current = next;
+    setState(next);
     playBottleSequence();
     toast(bonusItemId ? `A message and ${ITEMS[bonusItemId].name} were inside!` : "A message was tucked inside the bottle!");
     return { messageId: message.id, bonusItemId };
@@ -3528,6 +3548,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       completeOlliRingToss,
       sellToSeaweed,
       collectSeaWater,
+      barnabyMuseumAction,
       inspectFoundBottle,
       createCustomJewelry,
       toggleCustomJewelryFavorite,

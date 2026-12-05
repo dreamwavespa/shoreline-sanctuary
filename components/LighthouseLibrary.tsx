@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import BarnabyMuseum from "./BarnabyMuseum";
+import { MUSEUM_KEY } from "@/lib/museum";
 import ShorelineFieldGuides from "./ShorelineFieldGuides";
 import { AQUARIUM_SPECIES } from "@/lib/aquarium";
 import { ARCHIE_GIFTS, ARCHIE_STORAGE_KEY, type ArchieGift } from "@/lib/archie";
@@ -71,6 +73,8 @@ function KeepsakeArt({ src, className }: { src: string; className: string }) {
 
 export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolean; onBack: () => void }) {
   const { state, unsealJournal } = useGame();
+  const [museumOpen, setMuseumOpen] = useState(false);
+  const museumDoor = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<LibraryObject | null>(null);
   const [found, setFound] = useState<ArchieGift[]>([]);
   const [candleLit, setCandleLit] = useState(false);
@@ -147,6 +151,13 @@ export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolea
     });
   };
 
+  if (museumOpen) {
+    return <BarnabyMuseum onBack={() => {
+      setMuseumOpen(false);
+      requestAnimationFrame(() => museumDoor.current?.focus());
+    }} />;
+  }
+
   return (
     <div className="h-full overflow-y-auto bg-[#fbf3e3] pb-24 text-amber-950">
       <h1 ref={roomHeading} tabIndex={-1} className="sr-only">Lighthouse Library</h1>
@@ -182,7 +193,17 @@ export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolea
           );
         })}
       </div>
-      <div className="mx-auto max-w-xl px-4 py-3">
+      <div className="mx-auto max-w-xl space-y-3 px-4 py-3">
+        <section aria-label="Shoreline Museum door" className="rounded-xl bg-white p-4 ring-1 ring-amber-200">
+          {state.museum.opened ? (
+            <button ref={museumDoor} type="button" className={button} onClick={() => setMuseumOpen(true)}>Enter Shoreline Museum</button>
+          ) : <>
+            <h2 className="font-serif text-xl font-bold">Shoreline Museum is locked</h2>
+            <p>{has(MUSEUM_KEY)
+              ? "Take the Antique Museum Key to Barnaby in the Hidden Cove."
+              : "Barnaby is looking for an antique key hidden in a sealed frosted bottle."}</p>
+          </>}
+        </section>
         <button type="button" className={button} onClick={onBack}>Return to the Lighthouse Living Room</button>
       </div>
 
@@ -201,6 +222,12 @@ export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolea
                   <p className="mt-2">The first keeper followed a narrow path between the lighthouse and a single timber pier. By evening, close to shore, you could hear the boards rise and settle against the tide.</p>
                 </details>
                 <OldShorelineArchive />
+                {state.museum.fossilRubbing && <figure className="mt-3 rounded-xl bg-amber-100 p-4 text-amber-950">
+                  <svg viewBox="0 0 100 100" aria-hidden="true" className="mx-auto h-24 w-24">
+                    <path d="M87 52C87 29 70 14 48 14 25 14 13 32 13 53c0 22 16 35 35 35 21 0 31-16 31-32 0-16-11-27-25-27-16 0-25 11-25 24 0 14 10 21 21 21 11 0 17-8 17-17 0-10-7-16-15-16-7 0-12 5-12 11 0 7 5 11 11 11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  <figcaption><strong>Ammonite Fossil Rubbing.</strong> Barnaby’s rubbing shows the tight spiral of the fossil found in the deeper Tide Pool.</figcaption>
+                </figure>}
               </>}
               {selected.id === "science" && <>
                 <ShorelineFieldGuides hasArchieKeepsakes={gifts.length > 0} />
