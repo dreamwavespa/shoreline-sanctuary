@@ -1151,8 +1151,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const key = "winter-silver-snowflake-key";
     if (!current.beachChest || !(current.inventory[key] > 0)) return null;
     const { items, coins } = rollChestRewards(current.beachChest);
-    const inventory = { ...current.inventory, [key]: current.inventory[key] - 1 };
-    const notebookDiscovered = { ...current.notebookDiscovered, [key]: true };
+    const inventory: GameState["inventory"] = { ...current.inventory, [key]: current.inventory[key] - 1 };
+    const notebookDiscovered: GameState["notebookDiscovered"] = { ...current.notebookDiscovered, [key]: true };
     for (const id of items) {
       inventory[id] = (inventory[id] || 0) + 1;
       notebookDiscovered[id] = true;
