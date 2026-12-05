@@ -4,6 +4,7 @@ import { BIRD_GUIDE, SWAN_BIRD } from "@/lib/shoreline-field-guides";
 import { useEffect, useState } from "react";
 import { useGame } from "@/lib/store";
 import { ITEMS } from "@/lib/items";
+import { MUSEUM_BOTTLE, MUSEUM_KEY } from "@/lib/museum";
 import { favoriteGiftDiscoveryKey, MAEVE_GIFT_IDS, VILLAGERS } from "@/lib/villagers";
 import { NOTEBOOK_SECTIONS, NotebookSection } from "@/lib/notebook";
 import { KITCHEN_RECIPES } from "@/lib/recipes";
@@ -24,6 +25,7 @@ function isDiscovered(
   kind: string
 ) {
   if (kind === "item") {
+    if (entryId === MUSEUM_KEY && (state.museum.opened || state.foundBottleMessages.includes(MUSEUM_BOTTLE))) return true;
     return !!state.notebookDiscovered[entryId] || (!!section.showUndiscoveredNotes && (state.inventory[entryId] || 0) > 0);
   }
   if (kind === "sighting") return state.lookoutSightings.includes(entryId);
