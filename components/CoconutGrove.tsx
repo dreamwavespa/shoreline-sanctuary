@@ -15,6 +15,9 @@ import SnowyWinterCove from "./SnowyWinterCove";
 type NodeId = "orange" | "palms" | "berries" | "herbs" | "coastal" | "fruit" | "roots" | "seasonal" | "vegetables";
 type HarvestTimes = Partial<Record<NodeId, number>>;
 
+const groveImageButton = "absolute z-20 aspect-square min-h-11 min-w-11 w-[16%] max-w-20 rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300 active:brightness-110";
+const grovePathButton = groveImageButton + " overflow-hidden bg-emerald-950 shadow-lg ring-2 ring-amber-100/90";
+
 const COLORED_PUMPKINS = ["white-pumpkin", "yellow-pumpkin", "green-pumpkin", "blue-pumpkin", "carnelian-crystal-pumpkin"] as const;
 const MYSTERY_HERB_KEY = "shoreline-imported-herb-v1";
 const MYSTERY_HERB_GROW_MS = 45 * 60_000;
@@ -82,6 +85,11 @@ export default function CoconutGrove() {
   const [flowerPlant, setFlowerPlant] = useState<FlowerPlant | null>(null);
   const [beePanelOpen, setBeePanelOpen] = useState(false);
   const [woodlandFind, setWoodlandFind] = useState<string | null>(null);
+  const woodlandRef = useRef<HTMLButtonElement>(null);
+  const winterCoveRef = useRef<HTMLButtonElement>(null);
+  const mysteryHerbRef = useRef<HTMLButtonElement>(null);
+  const flowerBedRef = useRef<HTMLButtonElement>(null);
+  const plantingHeadingRef = useRef<HTMLHeadingElement>(null);
   const nurseryButtonRef = useRef<HTMLButtonElement>(null);
   const beeHotspotRef = useRef<HTMLButtonElement>(null);
   const nurseryHotspotRef = useRef<HTMLButtonElement>(null);
@@ -121,6 +129,10 @@ export default function CoconutGrove() {
     // would restart the trail sound after every harvested item.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (mysteryHerbOpen || flowerBedOpen) plantingHeadingRef.current?.focus();
+  }, [mysteryHerbOpen, flowerBedOpen]);
 
   const cooldowns = useMemo(() => {
     const factor = postStorm ? 0.5 : 1;
@@ -333,8 +345,12 @@ export default function CoconutGrove() {
     else setMessage("The bees are still filling their honeycomb. Visit again later.");
   };
 
-  if (woodlandOpen) return <WoodlandTrail onBack={() => setWoodlandOpen(false)} />;
-  if (snowyCoveOpen) return <SnowyWinterCove onBack={() => setSnowyCoveOpen(false)} />;
+  const restoreHotspotFocus = (ref: { current: HTMLButtonElement | null }) => {
+    window.requestAnimationFrame(() => ref.current?.focus({ preventScroll: true }));
+  };
+
+  if (woodlandOpen) return <WoodlandTrail onBack={() => { setWoodlandOpen(false); restoreHotspotFocus(woodlandRef); }} />;
+  if (snowyCoveOpen) return <SnowyWinterCove onBack={() => { setSnowyCoveOpen(false); restoreHotspotFocus(winterCoveRef); }} />;
 
   return (
     <div className="h-full overflow-y-auto bg-[#edf5df] pb-24">
@@ -342,8 +358,12 @@ export default function CoconutGrove() {
         <Image src={SCENES.coconutGrove} alt="Tropical Coconut Grove with palms, fruit trees and garden beds" fill priority unoptimized sizes="100vw" className="object-cover object-[43%_35%] sm:object-center" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-emerald-950/30" />
         <h1 className="pointer-events-none absolute left-4 top-4 font-serif text-3xl font-bold text-white drop-shadow-lg">Coconut Grove</h1>
-        <button type="button" onClick={() => setWoodlandOpen(true)} aria-label="Follow the Woodland Trail to Robin’s Bird Sanctuary" className="absolute left-3 top-[27%] z-20 min-h-11 rounded-xl bg-emerald-950/90 px-3 py-2 text-sm font-bold text-white shadow-lg ring-2 ring-amber-200 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">🌲 Woodland Trail</button>
-        <button type="button" onClick={() => setSnowyCoveOpen(true)} aria-label="Enter Snowy's Winter Cove" className="absolute right-3 top-[27%] z-20 min-h-11 rounded-xl bg-indigo-950/90 px-3 py-2 text-sm font-bold text-white shadow-lg ring-2 ring-amber-200 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">❄️ Snowy's Winter Cove</button>
+        <button ref={woodlandRef} type="button" onClick={() => setWoodlandOpen(true)} aria-label="Follow the Woodland Trail to Robin’s Bird Sanctuary" title="Woodland Trail" className={grovePathButton + " left-[4%] top-[22%]"}>
+          <Image src="/images/Woodland-trail.PNG" alt="" fill unoptimized sizes="80px" className="object-cover object-[50%_60%]" />
+        </button>
+        <button ref={winterCoveRef} type="button" onClick={() => setSnowyCoveOpen(true)} aria-label="Enter Snowy's Winter Cove" title="Snowy's Winter Cove" className={grovePathButton + " left-[28%] top-[23%]"}>
+          <Image src="/images/Winter-cove-day.PNG" alt="" fill unoptimized sizes="80px" className="object-cover object-[50%_60%]" />
+        </button>
         {/* Seasonal plants are decorative; the existing garden hotspot handles all interaction. */}
         <div className="pointer-events-none absolute left-[62%] top-[49%] z-[5] h-[40%] w-[38%]" aria-hidden="true">
           <Image src={seasonalGardenImage} alt="" fill unoptimized sizes="(max-width: 640px) 42vw, 25vw" className="object-contain object-bottom" />
@@ -380,11 +400,17 @@ export default function CoconutGrove() {
         })}
         <button type="button" ref={beeHotspotRef} onClick={() => setBeePanelOpen(true)} aria-label="Explore Golden Honeybell and Coastal Hive" className="absolute right-[1%] top-[8%] z-10 h-[21%] w-[17%] rounded-xl bg-transparent text-transparent hover:bg-white/10 focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><span aria-hidden="true" className="sr-only">Beehive</span></button>
         <button type="button" ref={nurseryHotspotRef} onClick={() => state.groveNurseryAvailable ? setNurseryOpen(true) : setMessage("The Hidden Grove Nursery is resting. A new coastal storm will uncover more materials.")} aria-label={state.groveNurseryAvailable ? "Open Hidden Grove Nursery" : "Explore Hidden Grove Nursery; unavailable until the next storm"} className="absolute left-[53%] top-[7%] z-10 h-[28%] w-[27%] rounded-xl bg-transparent text-transparent hover:bg-white/10 focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><span aria-hidden="true" className="sr-only">Nursery</span></button>
-        <button type="button" onClick={() => setMysteryHerbOpen(true)} aria-label="Open imported mystery herb planting" className="absolute left-[27%] top-[64%] z-20 min-h-11 rounded-lg bg-emerald-100 px-3 py-2 text-sm font-bold text-emerald-950 shadow ring-2 ring-emerald-600 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">🌱 Mystery Herbs</button>
-        <button type="button" onClick={() => setFlowerBedOpen(true)} aria-label="Open Sheldon's flowerbed for planting land flower seeds" className="absolute left-[35%] top-[91%] z-20 min-h-11 rounded-lg bg-rose-100 px-3 py-2 text-sm font-bold text-rose-950 shadow ring-2 ring-rose-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">🌷 Flowerbed</button>
+        <button ref={mysteryHerbRef} type="button" onClick={() => setMysteryHerbOpen(true)} aria-label="Open imported mystery herb planting" title="Imported Mystery Herbs" className={groveImageButton + " left-[27%] top-[66%] overflow-hidden bg-emerald-950 shadow-md ring-2 ring-emerald-100/80"}>
+          <Image src="/images/Flower shop/island-vanilla-orchid.png" alt="" fill unoptimized sizes="80px" className="object-cover" />
+        </button>
+        <button ref={flowerBedRef} type="button" onClick={() => setFlowerBedOpen(true)} aria-label="Open Sheldon's flowerbed for planting land flower seeds" title="Sheldon's Flowerbed" className={groveImageButton + " bottom-[4%] left-[48%] overflow-hidden bg-rose-950 shadow-md ring-2 ring-rose-100/80"}>
+          <Image src="/images/Flower shop/beach-rose.png" alt="" fill unoptimized sizes="80px" className="object-cover" />
+        </button>
         <button type="button" onClick={() => remaining("orange") > 0 ? setMessage(`Orange tree: ${waitLabel("orange")}.`) : harvest("orange")} aria-label={remaining("orange") > 0 ? `Orange tree. ${waitLabel("orange")}.` : "Harvest 2 to 4 oranges from the orange tree"} className="absolute right-[1%] top-[31%] z-20 w-[32%] min-h-12 rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><Image src="/images/Orange-tree.PNG" alt="" width={240} height={260} unoptimized className="w-full h-auto drop-shadow-lg" /><span className="sr-only">Orange tree</span></button>
         {woodlandFind && <button type="button" onClick={investigateWoodlandFind} aria-label="Investigate woodland discovery" className="absolute left-[31%] top-[84%] z-20 min-h-12 min-w-12 rounded-full bg-lime-100/90 text-2xl shadow-lg ring-2 ring-lime-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">{woodlandFind === "pinecone" ? <Image src="/images/pinecone.png" alt="" width={52} height={52} unoptimized /> : "✨"}</button>}
-        <button type="button" onClick={leave} className="absolute bottom-3 left-3 z-10 min-h-12 rounded-xl bg-amber-100 px-4 py-2 font-bold text-amber-950 shadow-lg ring-2 ring-amber-700">🪧 Beach</button>
+        <button type="button" onClick={leave} aria-label="Follow the To Shore sign back to the Beach" title="Return to the Beach" className={grovePathButton + " bottom-[4%] left-[4%]"}>
+          <Image src="/images/Beach-background-day.PNG" alt="" fill unoptimized sizes="80px" className="object-cover object-[50%_50%]" />
+        </button>
       </section>
       <div className="space-y-3 px-4 py-4">
         <section aria-label="Colored pumpkin discovery collection" className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-300">
@@ -409,14 +435,14 @@ export default function CoconutGrove() {
         )}
         <p role="status" aria-live="polite" className="rounded-xl bg-white/90 p-3 text-sm font-medium text-emerald-950 shadow-sm ring-1 ring-emerald-200">{message}</p>
 
-        <p className="text-sm text-emerald-950">Select plants in the garden to harvest or check regrowth. The seasonal patch and vegetable garden produce crops all year. Recipes and cooking are in the Workshop Kitchen’s Shoreline Cookbook; completed recipes appear in the Explorer’s Notebook.</p>
+        <p className="text-sm text-emerald-950">Select a plant to harvest or check regrowth. The illustrated paths lead to the Woodland Trail, Winter Cove, and the Beach. The seasonal patch and vegetable garden produce crops all year. Recipes and cooking are in the Workshop Kitchen’s Shoreline Cookbook; completed recipes appear in the Explorer’s Notebook.</p>
 
         <button type="button" onClick={leave} className="min-h-12 w-full rounded-xl bg-amber-800 px-4 py-3 font-bold text-white shadow active:bg-amber-900">🪧 Follow the “To Shore” Sign</button>
       </div>
       {mysteryHerbOpen && (
         <section role="dialog" aria-modal="true" aria-labelledby="mystery-herb-title" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3">
           <div className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-emerald-50 p-5 text-emerald-950 shadow-2xl">
-            <h2 id="mystery-herb-title" className="font-serif text-2xl font-bold">Imported Mystery Herbs</h2>
+            <h2 id="mystery-herb-title" ref={plantingHeadingRef} tabIndex={-1} className="font-serif text-2xl font-bold">Imported Mystery Herbs</h2>
             <p className="my-2">Plant Shelby's imported seeds. The mystery plant grows for 45 minutes. Regular herbs can still be harvested.</p>
             {mysteryHerb ? (
               <div className="space-y-3">
@@ -426,14 +452,14 @@ export default function CoconutGrove() {
             ) : (
               <button type="button" disabled={!state.inventory["imported-island-herb-seeds"]} onClick={plantMysteryHerb} className="min-h-11 rounded-lg bg-white p-3 font-bold ring-1 ring-emerald-300 disabled:opacity-50">Plant Mystery Packet — owned: {state.inventory["imported-island-herb-seeds"] || 0}</button>
             )}
-            <button type="button" onClick={() => setMysteryHerbOpen(false)} className="mt-4 block min-h-11 rounded-lg bg-emerald-900 px-4 py-2 font-bold text-white">Return to Coconut Grove</button>
+            <button type="button" onClick={() => { setMysteryHerbOpen(false); restoreHotspotFocus(mysteryHerbRef); }} className="mt-4 block min-h-11 rounded-lg bg-emerald-900 px-4 py-2 font-bold text-white">Return to Coconut Grove</button>
           </div>
         </section>
       )}
       {flowerBedOpen && (
         <section role="dialog" aria-modal="true" aria-labelledby="grove-flowerbed-heading" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3">
           <div className="max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-rose-50 p-5 shadow-2xl">
-            <h2 id="grove-flowerbed-heading" className="font-serif text-2xl font-bold text-rose-950">Sheldon's Flowerbed</h2>
+            <h2 id="grove-flowerbed-heading" ref={plantingHeadingRef} tabIndex={-1} className="font-serif text-2xl font-bold text-rose-950">Sheldon's Flowerbed</h2>
             <p className="my-2 text-sm text-rose-900">Plant one packet of land flower seeds. Flowers grow in {state.inventory["shelldon-turtle-watering-can"] ? "20" : "30"} minutes, even while you explore elsewhere.</p>
             {flowerPlant ? (
               <div className="space-y-3">
@@ -449,7 +475,7 @@ export default function CoconutGrove() {
                 ))}
               </div>
             )}
-            <button type="button" onClick={() => setFlowerBedOpen(false)} className="mt-4 min-h-11 rounded-lg bg-rose-900 px-4 py-2 font-bold text-white">Return to Coconut Grove</button>
+            <button type="button" onClick={() => { setFlowerBedOpen(false); restoreHotspotFocus(flowerBedRef); }} className="mt-4 min-h-11 rounded-lg bg-rose-900 px-4 py-2 font-bold text-white">Return to Coconut Grove</button>
           </div>
         </section>
       )}
