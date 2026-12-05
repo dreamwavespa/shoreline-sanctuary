@@ -929,7 +929,7 @@ export const ITEMS: Record<string, ItemDef> = {
   "plant-radiant-moonflower": { id: "plant-radiant-moonflower", name: "Radiant Moonflower", category: "raw", icon: "🌙", isEmoji: true, rarity: "rare", sfx: "groveHerbSnip", glows: true },
   "plant-twinkle-star-flower": { id: "plant-twinkle-star-flower", name: "Twinkle Star Flower", category: "raw", icon: "⭐", isEmoji: true, rarity: "rare", sfx: "groveHerbSnip", glows: true },
   "plant-glowing-roses": { id: "plant-glowing-roses", name: "Glowing Roses", category: "raw", icon: "🌹", isEmoji: true, rarity: "rare", sfx: "groveHerbSnip", glows: true },
-  "moonstone": { id: "moonstone", name: "Moonstone", category: "special", icon: "🌙", isEmoji: true, rarity: "rare", sfx: "pearl" },
+  "moonstone": { id: "moonstone", name: "Shoreline Moonstone", category: "special", icon: "🌙", isEmoji: true, rarity: "rare", sfx: "pearl" },
   "star-wish-bottle": { id: "star-wish-bottle", name: "Star Wish Bottle", category: "special", icon: "⭐", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "bioluminescent-shard": { id: "bioluminescent-shard", name: "Bioluminescent Shard", category: "special", icon: "✨", isEmoji: true, rarity: "rare", sfx: "seaGlass" },
   "tarnished-compass": { id: "tarnished-compass", name: "Tarnished Compass", category: "special", icon: "🧭", isEmoji: true, rarity: "uncommon", sfx: "questComplete" },

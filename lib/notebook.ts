@@ -81,7 +81,7 @@ export const NOTEBOOK_SECTIONS: NotebookSection[] = [
     completionReward: "Kaiana’s Antique Crystal Curio Case",
     completionRewardItemId: "kaiana-antique-crystal-curio-case",
     entries: [
-      { id: "moonstone", kind: "item", note: "Washes ashore glowing faintly under a full moon." },
+      { id: "moonstone", kind: "item", note: "Look for Seaweed’s rotating Moonlit Pocket Stone discovery (12 Sand Dollars). Marella and Orion love it as a gift. You can also use it in custom jewelry or trade it with Misty on a full-moon night." },
       { id: "carnelian", kind: "item", note: "Found after a Star Wish returns — warm glow, energy for the cottage." },
       { id: "moss-agate", kind: "item", note: "Near Kai the Clam in the Tide Pools. Green fern-like veins inside clear stone." },
       { id: "tarnished-compass", kind: "item", note: "Bought from Seaweed or pulled from the old shipwreck, waiting to be restored." },
