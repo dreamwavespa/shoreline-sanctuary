@@ -6,6 +6,8 @@ import CoveTimeCapsule, { CoveJournalClues } from "./CoveTimeCapsule";
 import { ITEMS, rollCoveSpawn } from "@/lib/items";
 import { useGame } from "@/lib/store";
 import { getShopDateKey } from "@/lib/shop";
+import { checkedThisShorelineDay, shorelineDayKey } from "@/lib/shoreline-day";
+import { useShorelineDay } from "./useShorelineDay";
 import { nextTrapReleaseMilestone, TRAP_DESTINATIONS, type TrapCreature } from "@/lib/coveLobsterTrap";
 import ShellMatch from "./ShellMatch";
 
@@ -135,15 +137,11 @@ function CoveTreasuresCollection({ discovered }: { discovered: Record<string, bo
 
 function ChestCard() {
   const { state, openChest, searchChest, hasEnough } = useGame();
-  const [todayKey, setTodayKey] = useState("");
+  const todayKey = useShorelineDay();
   const canOpen = hasEnough(CHEST_COST);
-  const claimedToday = !!todayKey && state.chestDailyClaimDate === todayKey;
+  const claimedToday = checkedThisShorelineDay(state.chestDailyClaimDate, todayKey);
   const dailyFind = state.chestDailyRewardItemId ? ITEMS[state.chestDailyRewardItemId] : null;
-  const isSeptember = todayKey.slice(5, 7) === "09";
-
-  useEffect(() => {
-    setTodayKey(getShopDateKey());
-  }, []);
+  const isSeptember = !!todayKey && getShopDateKey().split("-")[1] === "9";
 
   if (state.chestOpened) {
     return (
@@ -156,7 +154,7 @@ function ChestCard() {
         </p>
         <div className="mt-4 rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200">
           <p className="font-semibold text-amber-900">Daily Chest Treasure</p>
-          <p className="mt-1 text-sm text-amber-700">Search once each day for glowing gems, rare pearls, old-world curios, or plans pointing toward future sanctuary expansions.</p>
+          <p className="mt-1 text-sm text-amber-700">Search for glowing gems, rare pearls, old-world curios, or plans. A new search is available at 6 a.m.</p>
           {isSeptember && <p className="mt-2 text-sm font-semibold text-emerald-800">September finds may include a rare Green Leaf Charm or Red Apple Pendant for Melody&apos;s custom jewelry.</p>}
           {claimedToday && dailyFind && (
             <div role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-emerald-900 ring-1 ring-emerald-200">
@@ -256,11 +254,13 @@ export default function CoveScene() {
   const trapButtonRef = useRef<HTMLButtonElement>(null);
   const { placed: trapPlaced, checked: trapChecked, creature: trapCreature, releases, releasedAnimals } = state.coveLobsterTrap;
   const [trapMessage, setTrapMessage] = useState("");
-  const trapDay = getShopDateKey();
+  const trapDay = useShorelineDay();
+  const trapCheckedToday = checkedThisShorelineDay(trapChecked, trapDay);
   const trapDestinations = TRAP_DESTINATIONS;
   const playTrapSound = (file: string, volume = 0.7) => { const audio = new Audio(`/audio/${file}`); audio.volume = volume; void audio.play().catch(() => {}); };
   const checkTrap = () => {
-    if (!trapPlaced || trapCreature || trapChecked === trapDay) return;
+    const trapDay = shorelineDayKey();
+    if (!trapPlaced || trapCreature || checkedThisShorelineDay(trapChecked, trapDay)) return;
     playTrapSound("shelby-claw-click.mp3", 0.6);
     const roll = Math.random();
     if (roll < 0.12) {
@@ -472,7 +472,8 @@ export default function CoveScene() {
                   {releases} of {nextTrapReleaseMilestone(releases)} animals released toward {releases < 10 ? "a Deep-Sea Seed" : "Shelby’s Mystery Seed Packet"}.
                 </p>
                 {!trapPlaced && <button type="button" disabled={(state.inventory["lobster-trap"] || 0) < 1} onClick={() => { updateCoveLobsterTrap({ placed: true, checked: trapChecked, creature: "" }); setTrapMessage("Your lobster trap is ready in the sheltered Cove water."); }} className="min-h-12 rounded-lg bg-teal-900 px-4 py-2 font-bold text-white disabled:opacity-50">Place Lobster Trap</button>}
-                {trapPlaced && !trapCreature && <button type="button" disabled={trapChecked === trapDay} onClick={checkTrap} className="min-h-12 rounded-lg bg-teal-900 px-4 py-2 font-bold text-white disabled:opacity-50">{trapChecked === trapDay ? "Trap checked today" : "Check Lobster Trap"}</button>}
+                {trapPlaced && !trapCreature && <p className="text-sm text-teal-950">Wildlife checks reset at 6 a.m.</p>}
+                {trapPlaced && !trapCreature && <button type="button" disabled={!trapDay || trapCheckedToday} onClick={checkTrap} className="min-h-12 rounded-lg bg-teal-900 px-4 py-2 font-bold text-white disabled:opacity-50">{trapCheckedToday ? "Trap checked today" : "Check Lobster Trap"}</button>}
                 {trapCreature && <div className="space-y-2">{({ "Lobster": "Lobster.png", "Hermit crab": "Hermit_Crab.png", "Starfish": "Starfish.png", "Sea snail": "Sea_snail.PNG" } as Record<string, string>)[trapCreature] && <Image src={`/images/Cove/${({ "Lobster": "Lobster.png", "Hermit crab": "Hermit_Crab.png", "Starfish": "Starfish.png", "Sea snail": "Sea_snail.PNG" } as Record<string, string>)[trapCreature]}`} alt={`${trapCreature} discovered in the lobster trap`} width={220} height={180} unoptimized className="mx-auto h-44 w-auto object-contain" />}<p>A {trapCreature.toLowerCase()} is waiting safely. Release destination: {trapDestinations[trapCreature]}.</p><button type="button" onClick={releaseTrapCreature} className="min-h-12 rounded-lg bg-teal-900 px-4 py-2 font-bold text-white">Release {trapCreature} toward {trapDestinations[trapCreature]}</button></div>}
                 {trapPlaced && !trapCreature && <button type="button" onClick={() => { updateCoveLobsterTrap({ placed: false, checked: trapChecked, creature: "" }); setTrapMessage("Trap retrieved. Your crafted lobster trap remains in inventory."); }} className="min-h-12 rounded-lg border border-teal-700 px-4 py-2 font-semibold">Retrieve Trap</button>}
                 {!trapCreature && trapMessage.includes("caught in the netting") && <Image src={trapMessage.includes("Sea-Foam") ? "/images/Cove/Sea_Sponge.png" : "/images/Cove/Deep_Sea_Seed.png"} alt={trapMessage.includes("Sea-Foam") ? "Discovered sea sponge" : "Discovered deep-sea seed"} width={220} height={180} unoptimized className="mx-auto h-44 w-auto object-contain" />}

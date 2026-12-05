@@ -8,6 +8,7 @@ import type { SpaTreatmentId } from "./spa-recipes";
 import { DEFAULT_OFFSHORE, advanceOffshore, frostNightKey, type OffshoreAction, type OffshoreProgress, type DockCatch } from "./offshore";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "./items";
+import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
 import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
 import { EMPTY_COVE_LOBSTER_TRAP, TRAP_DESTINATIONS, SHELBY_PACKET_SEEDS, nextTrapReleaseMilestone,
@@ -1138,8 +1139,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const checkBeachChest = useCallback((kind: ChestKind) => {
     if (!hydrated) return;
     const current = stateRef.current;
-    const date = localDateKey();
-    if (current.beachChest || current.beachChestChecks[kind] === date) return;
+    const date = shorelineDayKey();
+    if (current.beachChest || checkedThisShorelineDay(current.beachChestChecks[kind], date)) return;
     const next = {
       ...current,
       beachChest: Math.random() < 0.25 ? kind : null,
@@ -1848,8 +1849,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   };
 
   const searchChest = () => {
-    const today = getShopDateKey();
-    if (!stateRef.current.chestOpened || stateRef.current.chestDailyClaimDate === today) return null;
+    const today = shorelineDayKey();
+    if (!stateRef.current.chestOpened || checkedThisShorelineDay(stateRef.current.chestDailyClaimDate, today)) return null;
     const availableTreasures = getAvailableChestTreasures();
     const undiscoveredTreasures = availableTreasures.filter(
       (treasureId) => !stateRef.current.notebookDiscovered[treasureId]
@@ -3357,8 +3358,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const resident = stateRef.current.aquariumResidents.find(r => r.id === residentId);
     const species = resident ? getAquariumSpecies(resident.speciesId) : null;
     if (!resident || !species) return null;
-    const today = aquariumDateKey();
-    if (stateRef.current.aquariumCareDates[residentId] === today) return null;
+    const today = shorelineDayKey();
+    if (checkedThisShorelineDay(stateRef.current.aquariumCareDates[residentId], today)) return null;
     setState(s => ({ ...s, aquariumCareDates: { ...s.aquariumCareDates, [residentId]: today } }));
     play("sparkle");
     toast(species.careNote);

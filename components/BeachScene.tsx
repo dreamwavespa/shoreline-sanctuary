@@ -1,4 +1,6 @@
 "use client";
+
+import { SHORELINE_SUNRISE } from "@/lib/shoreline-day";
 import { BEACH_SEAGULL } from "@/lib/shoreline-field-guides";
 import { useEffect, useRef, useState } from "react";
 
@@ -28,7 +30,7 @@ interface Spot {
 
 function isBeachNight(date = new Date()): boolean {
   const hour = date.getHours();
-  return hour >= 19 || hour < 6;
+  return hour >= 19 || hour < SHORELINE_SUNRISE;
 }
 
 // Keep familiar beach finds common; special night finds remain repeatable.
