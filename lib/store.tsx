@@ -8,6 +8,7 @@ import type { SpaTreatmentId } from "./spa-recipes";
 import { DEFAULT_OFFSHORE, advanceOffshore, frostNightKey, type OffshoreAction, type OffshoreProgress, type DockCatch } from "./offshore";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "./items";
+import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
 import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
 import { EMPTY_COVE_LOBSTER_TRAP, TRAP_DESTINATIONS, SHELBY_PACKET_SEEDS, nextTrapReleaseMilestone,
   pendingShelbySeedPackets, readLegacyCoveLobsterTrap, type CoveLobsterTrap } from "./coveLobsterTrap";
@@ -529,6 +530,7 @@ interface Ctx {
   openCoveTimeCapsule: () => boolean;
   checkBeachChest: (kind: ChestKind) => void;
   openBeachChest: () => string | null;
+  tradeCurrentRideKeepsake: (id: CurrentRideReward) => boolean;
   unsealJournal: (id: string) => void;
   openWinterIceBlock: (rewardId: string) => boolean;
   talkToMaeve: () => boolean;
@@ -1146,6 +1148,24 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = next;
     setState(next);
   }, [hydrated]);
+
+  const tradeCurrentRideKeepsake = (id: CurrentRideReward) => {
+    const current = stateRef.current;
+    const count = current.inventory[CURRENT_RIDE_KEEPSAKE] || 0;
+    const reward = CURRENT_RIDE_REWARDS.find(option => option.id === id);
+    if (count < 2 || !reward) return false;
+    const inventory: GameState["inventory"] = { ...current.inventory, [CURRENT_RIDE_KEEPSAKE]: count - 1 };
+    const next = { ...current, inventory };
+    if ("coins" in reward) next.sandDollars += reward.coins;
+    else {
+      inventory[reward.itemId] = (inventory[reward.itemId] || 0) + 1;
+      next.notebookDiscovered = { ...current.notebookDiscovered, [reward.itemId]: true };
+    }
+    stateRef.current = next;
+    setState(next);
+    play("craftSuccess");
+    return true;
+  };
 
   const openBeachChest = () => {
     const current = stateRef.current;
@@ -3388,6 +3408,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       openCoveTimeCapsule,
     checkBeachChest,
     openBeachChest,
+    tradeCurrentRideKeepsake,
     unsealJournal,
       openWinterIceBlock,
       talkToMaeve,

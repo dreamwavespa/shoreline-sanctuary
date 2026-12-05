@@ -1,5 +1,7 @@
 "use client";
 
+import CurrentRideExchange from "./CurrentRideExchange";
+
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "@/lib/store";
 
@@ -52,7 +54,7 @@ export default function SnappyCurrentRide({ onClose }: { onClose: () => void }) 
   const [announcement, setAnnouncement] = useState("Begin when Snappy is ready to ride the gentle current.");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const currentStep = COURSE[stepIndex];
-  const ridesCompleted = state.inventory["snappy-current-keepsake"] || 0;
+  const keepsakes = state.inventory["snappy-current-keepsake"] || 0;
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -136,14 +138,15 @@ export default function SnappyCurrentRide({ onClose }: { onClose: () => void }) 
               <div className="text-4xl" aria-hidden="true">🌊 🫧 🌊</div>
             </div>
             <button type="button" onClick={startRide} className="mt-5 w-full rounded-xl bg-emerald-700 py-3 font-bold text-white shadow active:bg-emerald-800">Begin Current Ride</button>
-            <p className="mt-4 text-center text-sm font-semibold text-teal-800">Rides completed: {ridesCompleted}</p>
+            <p className="mt-4 text-center text-sm font-semibold text-teal-800">Keepsakes in inventory: {keepsakes}</p>
           </div>
         ) : complete ? (
           <div className="mt-6 text-center">
             <div className="text-7xl" aria-hidden="true">🐢🫧</div>
             <h3 className="mt-3 text-xl font-bold text-emerald-950">Current Ride Complete!</h3>
             <p className="mt-2 text-emerald-800">Bubbles collected: {bubbles}/8 · Bumps: {bumps}</p>
-            <p className="mt-2 font-semibold text-teal-800">Rides completed: {ridesCompleted}</p>
+            <p className="mt-2 font-semibold text-teal-800">Keepsakes in inventory: {keepsakes}</p>
+            <div className="mt-4"><CurrentRideExchange /></div>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <button type="button" onClick={startRide} className="rounded-xl bg-emerald-700 px-4 py-3 font-bold text-white">Ride Again</button>
               <button type="button" onClick={onClose} className="rounded-xl bg-white px-4 py-3 font-bold text-emerald-950 ring-1 ring-emerald-300">Return to Beach</button>

@@ -174,6 +174,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     return /vase|pottery|ceramic|plate|mug|cup|teapot|tea.set|snow.globe|snowglobe|sand.art|sand.bottle|bottle|candle|lamp|lantern|hourglass|crystal|sculpture|figurine|shell.chest|treasure.chest|decorative.bowl|flower.arrangement|flower.bouquet|salt.lamp/i.test(label);
   };
   const slotAccepts = (slot: string, id: string) => {
+    if (id === "snappy-current-keepsake") return slot.startsWith("shelf");
     if (snowBasket(id)) return slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf") || slot === "patio-table";
     if (isWallSlot(slot)) return !isArrangement(id) && isWallDecor(id);
     if (isPillowSlot(slot)) return !isArrangement(id) && isPillowDecor(id);
@@ -186,8 +187,9 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
   const decorIcon = (id: string) => snowBasket(id) ? SNOW_BASKET_IMAGE : isArrangement(id) ? (ITEMS[arrangementFor(id)?.vaseId || ""]?.icon || "") : (ITEMS[id]?.icon || "");
   const usedCount = (id: string, excluding?: string) => Object.entries(placements).filter(([slot, item]) => slot !== excluding && item === id).length;
   const ownedDecor = Object.entries(state.inventory).filter(([id, count]) =>
-    count > 0 && ITEMS[id] && (ITEMS[id].category === "decor" || id === "tidekeeper-vase" || isDisplayFlower(id) || id.startsWith("flower-") || id.includes("painting") || id.includes("artwork"))
-  ).sort((a, b) => ITEMS[a[0]].name.localeCompare(ITEMS[b[0]].name));
+    count > 0 && ITEMS[id] && (ITEMS[id].category === "decor" || id === "tidekeeper-vase" || id === "snappy-current-keepsake" || isDisplayFlower(id) || id.startsWith("flower-") || id.includes("painting") || id.includes("artwork"))
+  ).map(([id, count]): [string, number] => [id, id === "snappy-current-keepsake" ? 1 : count])
+    .sort((a, b) => ITEMS[a[0]].name.localeCompare(ITEMS[b[0]].name));
   const availableArrangements = state.flowerArrangements.filter(a => !usedCount("arrangement:" + a.id));
   const isFlowerSlot = (slot: string) => slot === "patio-planter" || slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf");
   const flowerOptions = Object.entries(state.inventory).filter(([id, count]) => count > 0 && isDisplayFlower(id) && ITEMS[id] && !id.includes("vase") && !id.includes("curtain"));
@@ -217,7 +219,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     if (isPillowSlot(selectedSlot) && !isPillowDecor(id)) { setAnnouncement("Choose a pillow or plushie for the sofa."); return; }
     if (isChairSlot(selectedSlot) && !isChairDecor(id)) { setAnnouncement("Choose your seashell chair for this corner."); return; }
     if (isWallSlot(selectedSlot) && !isWallDecor(id)) { setAnnouncement("Choose a painting, mirror, or other wall artwork for this position."); return; }
-    const count = isArrangement(id) ? (arrangementFor(id) ? 1 : 0) : (state.inventory[id] || 0);
+    const count = isArrangement(id) ? (arrangementFor(id) ? 1 : 0) : id === "snappy-current-keepsake" ? Math.min(1, state.inventory[id] || 0) : (state.inventory[id] || 0);
     const usedElsewhere = Object.entries(placements).filter(([slot, item]) => slot !== selectedSlot && item === id).length;
     if (usedElsewhere >= count) { setAnnouncement("All owned copies of that decoration are already displayed."); return; }
     savePlacement({ ...placements, [selectedSlot]: id });
@@ -712,6 +714,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
             {isFlowerSlot(selectedSlot) && availableArrangements.map(a => <button key={a.id} type="button" onClick={() => place("arrangement:" + a.id)} className="mb-1 block min-h-11 w-full rounded-lg border border-slate-300 p-2 text-left text-teal-950">Flower arrangement: {a.name}</button>)}
             {isFlowerSlot(selectedSlot) && state.flowerArrangements.filter(a => usedCount("arrangement:" + a.id) > 0).map(a => <p key={a.id} className="text-sm">{a.name}: displayed at {slots.find(s => placements[s.id] === "arrangement:" + a.id)?.name || "another spot"}</p>)}
             {ownedDecor.length === 0 && availableArrangements.length === 0 && <p>No available decorations in inventory yet.</p>}
+            {placements[selectedSlot] === "snappy-current-keepsake" && <p className="mt-2 text-sm">A little sea turtle keepsake from riding the shoreline current with Snappy.</p>}
             {placements[selectedSlot] === "tidekeeper-vase" && <div className="mt-3 rounded-lg border p-2">
               <h4 className="font-semibold">Flowers in Tidekeeper's Vase</h4>
               <p>{vaseFlowers.length ? vaseFlowers.map(id => ITEMS[id]?.name || id).join(", ") : "Vase is empty."}</p>

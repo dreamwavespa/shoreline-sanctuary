@@ -1,4 +1,6 @@
 "use client";
+
+import CurrentRideExchange from "./CurrentRideExchange";
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import OceanObservatory from './OceanObservatory';
@@ -138,6 +140,7 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
       {dockSpot === 'fishing' && <DocksideFishing night={dockNight} />}
       {dockSpot === 'luxury' && <section className={card}><h4 className="font-bold">Island Retreat Voyage</h4><p>The luxury boat offers free passage to the Island Retreat.</p><button type="button" className={button} onClick={() => { play("dockFootsteps", 0.4); setAtRetreat(true); }}>Sail to the Island Retreat</button></section>}
       {dockSpot === 'shelby' && <section className="mx-auto w-full max-w-xl space-y-3">
+  <CurrentRideExchange />
   <p className="text-sm text-teal-950">Tap the cabin door, counter, crates, or trap rack.</p>
   <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-teal-950">
     <Image src="/images/Cove/shelby-deck-portrait.webp" alt="Shelby’s trading boat deck, with a cabin, merchant counter, shipping crates, and a trap rack." fill unoptimized
