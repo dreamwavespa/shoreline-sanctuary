@@ -889,7 +889,7 @@ export const ITEMS: Record<string, ItemDef> = {
   "mosaic-rainbow-fish": { id: "mosaic-rainbow-fish", name: "Rainbow Fish Mosaic", category: "decor", icon: "🐠", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "mosaic-seaglass-flower": { id: "mosaic-seaglass-flower", name: "Sea Glass Flower Mosaic", category: "decor", icon: "🌸", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "sandcastle-masterpiece": { id: "sandcastle-masterpiece", name: "Sandcastle Masterpiece Keepsake", category: "decor", icon: "🏰", isEmoji: true, rarity: "rare", sfx: "questComplete" },
-  "picnic-packed-keepsake": { id: "picnic-packed-keepsake", name: "Perfectly Packed Picnic Keepsake", category: "special", icon: "🧺", isEmoji: true, rarity: "rare", sfx: "questComplete" },
+  "picnic-packed-keepsake": { id: "picnic-packed-keepsake", name: "Packed Picnic Basket", category: "special", icon: "🧺", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "snappy-current-keepsake": { id: "snappy-current-keepsake", name: "Snappy's Current Ride Keepsake", category: "special", icon: "🐢", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   // Sea Glass Sisters friendship rewards. These physical rewards can be granted at
   // their milestone and can later reappear in that sister's return-gift pool.

@@ -113,7 +113,7 @@ export default function PicnicPacking({ onClose }: { onClose: () => void }) {
         }
         setComplete(true);
         setPlaying(false);
-        setAnnouncement(`Picnic basket packed successfully. Picnic keepsake added to your inventory. ${rewardAnnouncement}`);
+        setAnnouncement(`Picnic basket packed successfully. Packed Picnic Basket added to your inventory. ${rewardAnnouncement}`);
       }, 450);
     } else {
       setAnnouncement(`${selectedItem.label} packed safely. ${nextTray.length} ${nextTray.length === 1 ? "item remains" : "items remain"}.`);

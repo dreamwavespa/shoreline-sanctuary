@@ -327,7 +327,7 @@ export const VILLAGERS: Record<string, VillagerDef> = {
       "Bakes seaweed breads and kelp cookies using gathered ocean ingredients; hosts celebratory ship parties.",
     location: "Underwater Village — Mina's Kitchen",
     gift: {
-      lovedGiftIds: ["sea-berry", "kelp", "coconut-cream", "food-coastal-berry-salad"],
+      lovedGiftIds: ["sea-berry", "kelp", "coconut-cream", "food-coastal-berry-salad", "picnic-packed-keepsake"],
       reactionSfx: "Oven Chime, Heart Flour Bubbles",
       reactionVisual: "Heart Flour Bubbles",
       redirectTo: ["melody", "pearl"],

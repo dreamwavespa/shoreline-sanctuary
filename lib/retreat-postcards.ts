@@ -14,6 +14,11 @@ export const RETREAT_POSTCARDS = {
     hint: "Take home a crystal bowl from Sea Glass Spa.",
     alt: "Jasmine, a white poodle with a lavender bow, rests beside the soaking basin and a bowl of crystals.",
   },
+  "seaside-picnic": {
+    title: "Seaside Picnic",
+    hint: "Bring a Packed Picnic Basket to Seaside Picnic at the Island Retreat.",
+    alt: "A lounge chair on the Island Retreat veranda overlooking the turquoise sea.",
+  },
   "the-moonlight-crossing": {
     title: "The Moonlight Crossing",
     hint: "Sail back to the Cove from the retreat after dark.",
@@ -39,7 +44,7 @@ export const RETREAT_PATTERN_SHELLS = ["shell-scallop", "shell-conch", "shell-co
 export const RETREAT_SHELL_PATTERN_KEY = "shoreline-island-retreat-shell-pattern";
 
 export function postcardImage(id: RetreatPostcardId) {
-  return `${CARD_DIRECTORY}/${id}.webp`;
+  return id === "seaside-picnic" ? "/images/retreat/veranda.webp" : `${CARD_DIRECTORY}/${id}.webp`;
 }
 
 export function readRetreatPostcards(raw: unknown): RetreatPostcards {

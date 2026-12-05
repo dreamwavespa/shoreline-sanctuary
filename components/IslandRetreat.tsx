@@ -36,12 +36,13 @@ const positions = [
   "Bottom left", "Bottom center", "Bottom right",
 ];
 
-type Area = "veranda" | "lounge" | "sand" | "spa";
+type Area = "veranda" | "lounge" | "sand" | "spa" | "picnic";
 const titles: Record<Area, string> = {
   veranda: "Island Retreat",
   lounge: "Shore Lounge",
   sand: "Seashell Patterns",
   spa: "Sea Glass Spa",
+  picnic: "Seaside Picnic",
 };
 
 type Hotspot = {
@@ -82,8 +83,10 @@ function RetreatScene({ spa, night, hotspots }: { spa?: boolean; night: boolean;
 }
 
 export default function IslandRetreat({ night, onReturn, onMusicChange }: { night: boolean; onReturn: () => void; onMusicChange?: (track: string | null) => void }) {
-  const { state, lastToast, play, markVillagerEncounter, unlockRetreatPostcard, useCadenceBubbleBath, useSpaTreatment } = useGame();
+  const { state, lastToast, play, markVillagerEncounter, unlockRetreatPostcard, shareRetreatPicnic, useCadenceBubbleBath, useSpaTreatment } = useGame();
   const [area, setArea] = useState<Area>("veranda");
+  const [picnicServed, setPicnicServed] = useState(false);
+  const packedBaskets = state.inventory["picnic-packed-keepsake"] || 0;
   const [waves, setWaves] = useState(true);
   const [music, setMusic] = useState(false);
   const [drink, setDrink] = useState("");
@@ -142,6 +145,7 @@ export default function IslandRetreat({ night, onReturn, onMusicChange }: { nigh
   const visit = (next: Area) => {
     announce("");
     setSpaStation(null);
+    setPicnicServed(false);
     setArea(next);
   };
 
@@ -178,6 +182,27 @@ export default function IslandRetreat({ night, onReturn, onMusicChange }: { nigh
           { label: "Make a seashell pattern", left: 51, top: 84, width: 45, height: 18, action: () => visit("sand") },
           { label: "Visit Sea Glass Spa", left: 83, top: 40, width: 31, height: 32, action: () => visit("spa") },
         ]} />
+      </>}
+      {area === "veranda" && <button type="button" className={button} onClick={() => visit("picnic")}>Visit Seaside Picnic</button>}
+      {area === "picnic" && <>
+        <RetreatScene night={night} hotspots={[]} />
+        <p>Take a seat by the water and listen to the waves. Each picnic uses one Packed Picnic Basket from the Kitchen.</p>
+        <p>Packed Picnic Baskets available: {packedBaskets}.</p>
+        {!picnicServed ? (
+          <button type="button" className={button} disabled={packedBaskets < 1} onClick={() => {
+            const result = shareRetreatPicnic();
+            if (!result) return;
+            setPicnicServed(true);
+            heading.current?.focus();
+            play("craftSuccess");
+            announce("You spread out the blanket and unpacked sandwiches, fruit, and sweets. " + (
+              "postcard" in result
+                ? "The Seaside Picnic postcard was added to the Lighthouse Library album."
+                : ITEMS[result.treatId].name + " was added to your inventory."
+            ));
+          }}>Unpack one picnic basket</button>
+        ) : <p>The blanket is laid out with sandwiches, fresh fruit, sweets, and a little bunch of flowers.</p>}
+        {packedBaskets < 1 && !picnicServed && <p>Pack a basket at the Kitchen picnic table before your next visit.</p>}
       </>}
       {area === "lounge" && <>
         <p>Settle into a chair by the water. Your welcome drink is complimentary.</p>

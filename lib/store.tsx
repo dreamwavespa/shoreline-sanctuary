@@ -550,6 +550,7 @@ interface Ctx {
   activateRobinGreenhouse: () => boolean;
   emptyBucket: () => void;
   unlockRetreatPostcard: (id: RetreatPostcardId) => boolean;
+  shareRetreatPicnic: () => { postcard: true } | { treatId: string } | null;
   sendRetreatPostcard: (id: RetreatPostcardId, recipient: PostcardRecipient) => boolean;
   saveCrystalBowl: (bowl: CrystalBowl) => boolean;
   craft: (recipeId: string, cost: { itemId: string; count: number }[]) => boolean;
@@ -1408,6 +1409,27 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     });
     toast("Shelby's returning cargo collected, including any chart bonus!");
     return true;
+  };
+
+  const shareRetreatPicnic = () => {
+    const current = stateRef.current;
+    const basket = "picnic-packed-keepsake";
+    const postcard = "seaside-picnic";
+    if (!(current.inventory[basket] > 0)) return null;
+    const inventory: GameState["inventory"] = { ...current.inventory, [basket]: current.inventory[basket] - 1 };
+    if (!current.retreatPostcards[postcard]) {
+      const next = { ...current, inventory, retreatPostcards: { ...current.retreatPostcards, [postcard]: [] } };
+      stateRef.current = next;
+      setState(next);
+      return { postcard: true } as const;
+    }
+    const treats = ["food-frosted-coconut-drink", "chocolate-seashells"];
+    const treatId = treats[Math.floor(Math.random() * treats.length)];
+    inventory[treatId] = (inventory[treatId] || 0) + 1;
+    const next = { ...current, inventory, notebookDiscovered: { ...current.notebookDiscovered, [treatId]: true } };
+    stateRef.current = next;
+    setState(next);
+    return { treatId };
   };
 
   const unlockRetreatPostcard = (id: RetreatPostcardId) => {
@@ -3393,6 +3415,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       createWeatheredShipChart,
       emptyBucket,
       unlockRetreatPostcard,
+      shareRetreatPicnic,
       sendRetreatPostcard,
       saveCrystalBowl,
       craft,
