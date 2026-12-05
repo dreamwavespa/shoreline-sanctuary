@@ -1,14 +1,21 @@
 import { ITEMS } from "./items";
 
-export type JewelryKind = "necklace" | "bracelet" | "earrings";
+export type JewelryKind = "necklace" | "bracelet" | "earrings" | "ring";
 
 export const JEWELRY_KIND_DETAILS: Record<JewelryKind, { label: string; slots: number; foundationId: string; foundationLabel: string }> = {
   necklace: { label: "Necklace", slots: 6, foundationId: "hemp-thread", foundationLabel: "1 Hemp Thread" },
   bracelet: { label: "Bracelet", slots: 5, foundationId: "hemp-thread", foundationLabel: "1 Hemp Thread" },
+  ring: { label: "Ring", slots: 1, foundationId: "copper-wire", foundationLabel: "1 Copper Wire" },
   earrings: { label: "Earrings", slots: 4, foundationId: "copper-wire", foundationLabel: "1 Copper Wire" },
 };
 
-export const JEWELRY_MATERIAL_IDS = [
+const ADDITIONAL_PEARL_IDS = ["pearl-deepsea", "advent-snowflake-pearls"];
+
+export function isJewelryPearl(itemId: string): boolean {
+  return ITEMS[itemId]?.category === "pearl" || ADDITIONAL_PEARL_IDS.includes(itemId);
+}
+
+export const JEWELRY_MATERIAL_IDS = [...new Set([
   "pearl-silver", "pearl-pink", "pearl-black", "pearl-green", "pearl-amber", "pearl-blue",
   "pearl-yellow", "pearl-purple", "pearl-orange", "pearl-red", "pearl-white", "pearl-rainbow", "pearl-gold", "pearl-glow-dark",
   "pearl-deepsea", "mother-of-pearl",
@@ -16,7 +23,8 @@ export const JEWELRY_MATERIAL_IDS = [
   "shell-scallop", "shell-whelk", "shell-cowrie", "shell-clam", "shell-conch", "shell-abalone", "shell-nautilus", "shell-murex", "shell-opal-rare", "iridescent-shell",
   "raw-stone", "raw-pebbles", "moonstone", "moss-agate", "carnelian",
   "charm-green-leaf", "pendant-red-apple",
-] as const;
+  ...Object.keys(ITEMS).filter(isJewelryPearl),
+])];
 
 export function materialValue(itemId: string): number {
   const item = ITEMS[itemId];
@@ -38,7 +46,12 @@ export function calculateJewelryValue(kind: JewelryKind, materials: string[]): n
 }
 
 export function defaultJewelryName(kind: JewelryKind, materials: string[]): string {
-  const firstName = ITEMS[materials[0]]?.name.replace(/ Pearl| Sea Glass| Shell| Charm| Pendant/, "") || "Shoreline";
+  const pearlId = materials.find(isJewelryPearl);
   const label = JEWELRY_KIND_DETAILS[kind].label;
+  if (pearlId) {
+    const pearlName = ITEMS[pearlId].name.replace(/Pearls$/, "Pearl");
+    return `${pearlName} ${label}`;
+  }
+  const firstName = ITEMS[materials[0]]?.name.replace(/ Pearl| Sea Glass| Shell| Charm| Pendant/, "") || "Shoreline";
   return `${firstName} Tide ${label}`;
 }

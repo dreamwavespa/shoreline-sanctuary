@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
-import { JEWELRY_KIND_DETAILS, JEWELRY_MATERIAL_IDS, JewelryKind } from "@/lib/jewelry";
+import { isJewelryPearl, JEWELRY_KIND_DETAILS, JEWELRY_MATERIAL_IDS, JewelryKind } from "@/lib/jewelry";
 import { SCENES } from "@/lib/media";
 import { CustomJewelryPiece, useGame } from "@/lib/store";
 
@@ -19,13 +19,13 @@ function MaterialIcon({ itemId, size = 36 }: { itemId: string; size?: number }) 
 
 function materialGroup(itemId: string) {
   if (itemId.startsWith("charm-") || itemId.startsWith("pendant-")) return "Charms & Pendants";
-  if (itemId.startsWith("pearl-") || itemId === "mother-of-pearl") return "Pearls";
+  if (isJewelryPearl(itemId)) return "Pearls";
   if (itemId.startsWith("glass-")) return "Sea Glass";
   if (itemId.startsWith("shell-") || itemId === "iridescent-shell") return "Shells";
   return "Stones";
 }
 
-const KIND_ICONS: Record<JewelryKind, string> = { necklace: "📿", bracelet: "⭕", earrings: "✨" };
+const KIND_ICONS: Record<JewelryKind, string> = { necklace: "📿", bracelet: "⭕", earrings: "✨", ring: "💍" };
 
 export default function JewelryCounter({ onClose }: { onClose: () => void }) {
   const { state, play, createCustomJewelry, toggleCustomJewelryFavorite } = useGame();
@@ -147,6 +147,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
     const patterns: Record<JewelryKind, number[]> = {
       necklace: [0, 9, 16, 16, 9, 0],
       bracelet: [10, 2, 0, 2, 10],
+      ring: [0],
       earrings: [0, 13, 0, 13],
     };
     return patterns[kind][index] || 0;
@@ -173,7 +174,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
             <section aria-labelledby="choose-jewelry-heading">
               <h3 id="choose-jewelry-heading" className="font-serif text-xl font-bold text-purple-950">Choose a jewelry type</h3>
               <p className="mt-1 text-sm text-purple-800">The foundation and every selected decoration will be used when the piece is completed.</p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 {(Object.keys(JEWELRY_KIND_DETAILS) as JewelryKind[]).map((option) => {
                   const details = JEWELRY_KIND_DETAILS[option];
                   const foundationCount = state.inventory[details.foundationId] || 0;
@@ -182,7 +183,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
                   return (
                     <button key={option} type="button" disabled={!available} onClick={() => chooseKind(option)} className="min-h-32 rounded-2xl bg-white p-4 text-center shadow ring-1 ring-purple-200 active:scale-[0.98] disabled:bg-stone-100 disabled:text-stone-500">
                       <span className="block text-4xl" aria-hidden="true">{KIND_ICONS[option]}</span>
-                      <span className="mt-2 block font-bold">Design a {details.label}</span>
+                      <span className="mt-2 block font-bold">{option === "earrings" ? "Design Earrings" : `Design a ${details.label}`}</span>
                       <span className="mt-1 block text-xs">{details.slots} design positions · {details.foundationLabel}</span>
                       {!available && <span className="mt-2 block text-xs font-semibold">More materials needed</span>}
                     </button>
@@ -234,7 +235,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
                 </ol>
               </section>
 
-              <section aria-labelledby="pattern-tools-heading" className="rounded-2xl bg-white p-4 shadow ring-1 ring-amber-200">
+              {kind !== "ring" && <section aria-labelledby="pattern-tools-heading" className="rounded-2xl bg-white p-4 shadow ring-1 ring-amber-200">
                 <h3 id="pattern-tools-heading" className="font-bold text-amber-950">Optional Pattern Tools</h3>
                 <p className="mt-1 text-xs text-amber-800">Start a pattern manually, then let Melody complete it.</p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -243,7 +244,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
                   <button type="button" disabled={materials.length < Math.ceil(JEWELRY_KIND_DETAILS[kind].slots / 2)} onClick={() => applyPattern("mirror")} className="min-h-11 rounded-xl bg-purple-700 px-3 py-2 text-sm font-bold text-white disabled:bg-purple-200">{kind === "earrings" ? "Match Earrings" : "Mirror Half"}</button>
                   <button type="button" disabled={!materials.length} onClick={undo} className="min-h-11 rounded-xl bg-amber-700 px-3 py-2 text-sm font-bold text-white disabled:bg-amber-200">Undo Last</button>
                 </div>
-              </section>
+              </section>}
 
               <section aria-labelledby="materials-heading">
                 <h3 id="materials-heading" className="font-serif text-xl font-bold text-purple-950">Choose position {Math.min(materials.length + 1, JEWELRY_KIND_DETAILS[kind].slots)}</h3>
@@ -252,7 +253,7 @@ export default function JewelryCounter({ onClose }: { onClose: () => void }) {
                     <h4 className="text-sm font-bold uppercase tracking-wide text-purple-800">{section.group}</h4>
                     <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {section.items.map((itemId) => (
-                        <button key={itemId} type="button" disabled={materials.length >= JEWELRY_KIND_DETAILS[kind].slots || availableCount(itemId) < 1} onClick={() => addMaterial(itemId)} aria-label={`Add ${ITEMS[itemId].name}. ${availableCount(itemId)} available for this design.`} className="flex min-h-16 items-center gap-3 rounded-xl bg-white p-3 text-left shadow ring-1 ring-purple-200 disabled:bg-stone-100 disabled:text-stone-500">
+                        <button key={itemId} type="button" disabled={materials.length >= JEWELRY_KIND_DETAILS[kind].slots || availableCount(itemId) < 1} onClick={() => addMaterial(itemId)} aria-label={`Add ${ITEMS[itemId].name}. ${availableCount(itemId)} available. Uses 1 per position.`} className="flex min-h-16 items-center gap-3 rounded-xl bg-white p-3 text-left shadow ring-1 ring-purple-200 disabled:bg-stone-100 disabled:text-stone-500">
                           <MaterialIcon itemId={itemId} />
                           <span><span className="block text-sm font-bold">{ITEMS[itemId].name}</span><span className="block text-xs">{availableCount(itemId)} available</span></span>
                         </button>

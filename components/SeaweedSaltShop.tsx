@@ -212,7 +212,7 @@ export default function SeaweedSaltShop() {
                               <h4 className="font-bold text-purple-950">{piece.name}</h4>
                               <p className="text-xs capitalize text-purple-700">{piece.kind} · {piece.materials.length} design pieces</p>
                             </div>
-                            <span className="text-2xl" aria-hidden="true">{piece.favorite ? "⭐" : piece.kind === "necklace" ? "📿" : piece.kind === "bracelet" ? "⭕" : "✨"}</span>
+                            <span className="text-2xl" aria-hidden="true">{piece.favorite ? "⭐" : piece.kind === "necklace" ? "📿" : piece.kind === "bracelet" ? "⭕" : piece.kind === "ring" ? "💍" : "✨"}</span>
                           </div>
                           <p className="mt-2 text-sm text-stone-700">{piece.materials.map((itemId) => ITEMS[itemId]?.name).filter(Boolean).join(", ")}</p>
                           <div className="mt-3 grid grid-cols-2 gap-2">

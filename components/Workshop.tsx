@@ -1408,7 +1408,7 @@ export default function Workshop({ openKitchen = false, onGoToNursery, onGoToCot
                 </div>
               </div>
               <div className="p-4">
-                <p className="text-sm text-purple-50">Create one-of-a-kind necklaces, bracelets, and earrings from your collected pearls, shells, stones, and sea glass.</p>
+                <p className="text-sm text-purple-50">Create one-of-a-kind rings, necklaces, bracelets, and earrings from your collected pearls, shells, stones, and sea glass.</p>
                 <button ref={jewelryCounterButtonRef} type="button" onClick={() => setJewelryCounterOpen(true)} className="mt-3 min-h-12 w-full rounded-xl bg-pink-200 px-4 py-3 font-bold text-purple-950 shadow active:bg-pink-100">Open Jewelry Counter</button>
               </div>
             </section>
