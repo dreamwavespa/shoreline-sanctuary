@@ -7,4 +7,5 @@ export const ARCHIE_GIFTS = [
   { id: "salt-grass-bookmark", name: "Pressed Salt-Grass Bookmark", image: "/images/Hut/Archie-bookmark.png" },
   { id: "midnight-candle", name: "Midnight Reading Candle", image: "/images/Hut/Archie-midnight-candle.png" },
   { id: "old-map-fragment", name: "Old Shoreline Map Fragment", image: "/images/Hut/Archie-map-fragment.png" },
+  { id: "winter-golden-shell-key", name: "Golden Shell Key", image: "/images/Winter/Golden_Shell_Key.png" },
 ] as const;

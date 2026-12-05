@@ -45,8 +45,8 @@ export const NOTEBOOK_SECTIONS: NotebookSection[] = [
     entries: [
       { id: "tide-trinket-key", kind: "item", icon: "🔑", note: "Where to find it — a rare find in the Hidden Cove. What it opens — the time capsule beneath the pale-striped stone in the Cove. Look for the stone when the Lighthouse weather station forecasts an unusually low tide." },
       { id: "salvage-brass-key", kind: "item", note: "Where to find it — look for it among the requested artifacts during Shipwreck Salvage. What it does — it is a salvage collectible and a favorite gift for Shelby." },
-      { id: "winter-silver-snowflake-key", kind: "item", icon: "🔑", note: "Where to find it — search the Winter Cove ice floes for unopened ice blocks, then chip them open with Snowy’s Ice Carving Tool. What it does — it is a keepsake listed in the Lighthouse Library’s Journal Cabinet." },
-      { id: "winter-golden-shell-key", kind: "item", icon: "🔑", note: "Where to find it — search the Winter Cove ice floes for unopened ice blocks, then chip them open with Snowy’s Ice Carving Tool. What it does — it is a keepsake listed in the Lighthouse Library’s Journal Cabinet." },
+      { id: "winter-silver-snowflake-key", kind: "item", icon: "🔑", note: "Where to find it — chip open Winter Cove ice blocks or trade with the Beach picnic basket seagull. What it opens — daytime and nighttime treasure chests that wash ashore on the Beach." },
+      { id: "winter-golden-shell-key", kind: "item", icon: "🔑", note: "Where to find it — chip open Winter Cove ice blocks or search the Hut patio after sunrise for Archie’s gifts. What it opens — sealed journals in the Lighthouse Library’s Journal Cabinet." },
     ],
   },
   {

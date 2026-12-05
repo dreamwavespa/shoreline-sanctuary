@@ -448,6 +448,11 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     const nextPending = archiePending.filter((_, i) => i !== index);
     const saved = (() => { try { return JSON.parse(window.localStorage.getItem(ARCHIE_STORAGE_KEY) || "{}"); } catch { return {}; } })();
     saveArchie(nextPending, [...archieFound, gift], saved.lastNight || "");
+    if (gift.id === "winter-golden-shell-key") {
+      collectItem(gift.id, { silent: true });
+      setArchieMessage("You found a Golden Shell Key from Archie! It was added to your inventory.");
+      return;
+    }
     setArchieMessage("You found Archie's " + gift.name + "! It has been added to Archie's keepsake collection.");
   };
   const [fireOn, setFireOn] = useState(true);

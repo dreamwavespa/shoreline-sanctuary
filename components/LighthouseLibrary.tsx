@@ -8,6 +8,7 @@ import { ARCHIE_GIFTS, ARCHIE_STORAGE_KEY, type ArchieGift } from "@/lib/archie"
 import { RetreatPostcardAlbum } from "./RetreatPostcards";
 import { postcardImage } from "@/lib/retreat-postcards";
 import { ITEMS } from "@/lib/items";
+import { SEALED_JOURNALS } from "@/lib/shoreline-treasures";
 import { useGame } from "@/lib/store";
 import { CoveJournalClues, OldKeepersLetter, OldShorelineArchive, OldShorelineMapArt } from "./CoveTimeCapsule";
 
@@ -69,7 +70,7 @@ function KeepsakeArt({ src, className }: { src: string; className: string }) {
 }
 
 export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolean; onBack: () => void }) {
-  const { state } = useGame();
+  const { state, unsealJournal } = useGame();
   const [selected, setSelected] = useState<LibraryObject | null>(null);
   const [found, setFound] = useState<ArchieGift[]>([]);
   const [candleLit, setCandleLit] = useState(false);
@@ -223,6 +224,26 @@ export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolea
                 <p role="status">{audioMessage}</p>
               </> : <p>This velvet cradle has a place for the Echo Conch, a friendship gift from Celeste.</p>)}
               {selected.id === "journal" && <>
+                <section aria-labelledby="sealed-journals-heading" className="space-y-2">
+                  <h3 id="sealed-journals-heading" className="font-bold">Sealed Journals</h3>
+                  <p>Golden Shell Keys in inventory: {state.inventory["winter-golden-shell-key"] || 0}. Each sealed journal takes one key.</p>
+                  {SEALED_JOURNALS.map(journal => {
+                    const opened = state.openedJournals.includes(journal.id);
+                    return <details key={journal.id} className="rounded-lg bg-white/80 p-3">
+                      <summary className="cursor-pointer font-semibold">{journal.title}{opened ? "" : " (sealed)"}</summary>
+                      {opened ? <p className="mt-2" role="status">{journal.text}</p> : (
+                        <button type="button" className="mt-2 min-h-11 rounded-lg bg-teal-800 px-3 font-semibold text-white disabled:bg-slate-200 disabled:text-slate-700"
+                          disabled={!has("winter-golden-shell-key")}
+                          onClick={event => {
+                            event.currentTarget.closest("details")?.querySelector("summary")?.focus();
+                            unsealJournal(journal.id);
+                          }}>
+                          Unseal {journal.title} with a Golden Shell Key
+                        </button>
+                      )}
+                    </details>;
+                  })}
+                </section>
                 {has("wind-journal") ? <CoveJournalClues /> : <p>A space is reserved for the Washed-Up Journal. Look for it among the beach wash-ups.</p>}
                 <OldKeepersLetter />
                 {has("tide-trinket-key") && !state.coveTimeCapsuleOpened && <p>The Forgotten Tide Key can open the capsule beneath the striped stone in the Cove.</p>}

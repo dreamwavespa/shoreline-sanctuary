@@ -6,8 +6,9 @@ import {
 } from "./retreat-postcards";
 import type { SpaTreatmentId } from "./spa-recipes";
 import { DEFAULT_OFFSHORE, advanceOffshore, frostNightKey, type OffshoreAction, type OffshoreProgress, type DockCatch } from "./offshore";
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "./items";
+import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
 import { EMPTY_COVE_LOBSTER_TRAP, TRAP_DESTINATIONS, SHELBY_PACKET_SEEDS, nextTrapReleaseMilestone,
   pendingShelbySeedPackets, readLegacyCoveLobsterTrap, type CoveLobsterTrap } from "./coveLobsterTrap";
 import { currentShelbyOrder, shelbyMysteryCargo, canPackItem, isPackageComplete } from "./shelbyShipping";
@@ -186,6 +187,9 @@ interface GameState {
   notebookDiscovered: Record<string, boolean>;
   coveTreasuresDiscovered: Record<string, boolean>;
   coveTimeCapsuleOpened: boolean;
+  beachChest: ChestKind | null;
+  beachChestChecks: Partial<Record<ChestKind, string>>;
+  openedJournals: string[];
   notebookSeenCount: number;
   notebookRewardsClaimed: string[];
   sandcastleGallery: SavedSandcastle[];
@@ -368,6 +372,9 @@ const DEFAULT_STATE: GameState = {
   notebookDiscovered: {},
   coveTreasuresDiscovered: {},
   coveTimeCapsuleOpened: false,
+  beachChest: null,
+  beachChestChecks: {},
+  openedJournals: [],
   notebookSeenCount: 0,
   notebookRewardsClaimed: [],
   sandcastleGallery: [],
@@ -520,6 +527,9 @@ interface Ctx {
   claimLilyPadReward: () => boolean;
   collectItem: (itemId: string, opts?: { silent?: boolean }) => void;
   openCoveTimeCapsule: () => boolean;
+  checkBeachChest: (kind: ChestKind) => void;
+  openBeachChest: () => string | null;
+  unsealJournal: (id: string) => void;
   openWinterIceBlock: (rewardId: string) => boolean;
   talkToMaeve: () => boolean;
   giftMaeve: (itemId: string) => boolean;
@@ -1120,6 +1130,60 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       }, totalCollected: prev.totalCollected + 1 };
     });
     return true;
+  };
+
+  const checkBeachChest = useCallback((kind: ChestKind) => {
+    if (!hydrated) return;
+    const current = stateRef.current;
+    const date = localDateKey();
+    if (current.beachChest || current.beachChestChecks[kind] === date) return;
+    const next = {
+      ...current,
+      beachChest: Math.random() < 0.25 ? kind : null,
+      beachChestChecks: { ...current.beachChestChecks, [kind]: date },
+    };
+    stateRef.current = next;
+    setState(next);
+  }, [hydrated]);
+
+  const openBeachChest = () => {
+    const current = stateRef.current;
+    const key = "winter-silver-snowflake-key";
+    if (!current.beachChest || !(current.inventory[key] > 0)) return null;
+    const { items, coins } = rollChestRewards(current.beachChest);
+    const inventory = { ...current.inventory, [key]: current.inventory[key] - 1 };
+    const notebookDiscovered = { ...current.notebookDiscovered, [key]: true };
+    for (const id of items) {
+      inventory[id] = (inventory[id] || 0) + 1;
+      notebookDiscovered[id] = true;
+    }
+    const next = {
+      ...current, beachChest: null, inventory, notebookDiscovered,
+      sandDollars: current.sandDollars + coins,
+      totalCollected: current.totalCollected + items.length,
+    };
+    stateRef.current = next;
+    setState(next);
+    play("chestOpen");
+    const names = items.map(id => ITEMS[id].name);
+    if (coins) names.push(coins + " Sand Dollars");
+    return "Chest opened. You found " + names.join(", ") + ".";
+  };
+
+  const unsealJournal = (id: string) => {
+    const current = stateRef.current;
+    const key = "winter-golden-shell-key";
+    if (!(current.inventory[key] > 0) || current.openedJournals.includes(id)
+      || !SEALED_JOURNALS.some(journal => journal.id === id)) return;
+    const next = {
+      ...current,
+      inventory: { ...current.inventory, [key]: current.inventory[key] - 1 },
+      notebookDiscovered: { ...current.notebookDiscovered, [key]: true },
+      openedJournals: [...current.openedJournals, id],
+    };
+    stateRef.current = next;
+    setState(next);
+    play("chestOpen");
   };
 
   const openCoveTimeCapsule = () => {
@@ -1983,11 +2047,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const journalNeeded = !stateRef.current.questProgress.oliverpicnic && (stateRef.current.inventory["olivers-lost-journal"] || 0) < 1;
     const rewardItemId = journalNeeded
       ? "olivers-lost-journal"
-      : SEAGULL_LOOT_TABLE[Math.floor(Math.random() * SEAGULL_LOOT_TABLE.length)];
+      : Math.random() < 0.15
+        ? "winter-silver-snowflake-key"
+        : SEAGULL_LOOT_TABLE[Math.floor(Math.random() * SEAGULL_LOOT_TABLE.length)];
     setState((s) => {
       const inv = deductCost({ ...s.inventory }, cost);
       inv[rewardItemId] = (inv[rewardItemId] || 0) + 1;
-      return { ...s, inventory: inv, seagullTraded: true, seagullTradeCount: s.seagullTradeCount + 1 };
+      return { ...s, inventory: inv, notebookDiscovered: { ...s.notebookDiscovered, [rewardItemId]: true }, seagullTraded: true, seagullTradeCount: s.seagullTradeCount + 1 };
     });
     toast(journalNeeded
       ? "The seagull drops Oliver's Lost Journal into your hands! 📔🕊️"
@@ -3298,6 +3364,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       releaseCoveTrapCreature,
       openShelbyRescueSeedPacket,
       openCoveTimeCapsule,
+    checkBeachChest,
+    openBeachChest,
+    unsealJournal,
       openWinterIceBlock,
       talkToMaeve,
       giftMaeve,

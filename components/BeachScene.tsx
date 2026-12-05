@@ -620,7 +620,17 @@ function BeachBouncyBall({ nighttime, inventory, crafted }: { nighttime: boolean
 }
 
 export default function BeachScene() {
-  const { state, collectItem, collectWindTreasure, collectSeaWater, setScreen, lastToast, play, markVillagerEncounter } = useGame();
+  const { state, collectItem, collectWindTreasure, collectSeaWater, setScreen, lastToast, play, markVillagerEncounter, checkBeachChest, openBeachChest } = useGame();
+  const [chestMessage, setChestMessage] = useState("");
+  const chestHeading = useRef<HTMLHeadingElement>(null);
+  const beachChest = state.beachChest;
+
+  useEffect(() => {
+    const check = () => checkBeachChest(isBeachNight() ? "night" : "day");
+    check();
+    const timer = window.setInterval(check, 60_000);
+    return () => window.clearInterval(timer);
+  }, [checkBeachChest]);
   const [spots, setSpots] = useState<Spot[]>([]);
   const [hutOpen, setHutOpen] = useState(false);
   const hutEntranceRef = useRef<HTMLButtonElement>(null);
@@ -873,6 +883,26 @@ export default function BeachScene() {
       </div>
 
       <div className="px-4 py-4 space-y-3 bg-[#fbf3e3] pb-8">
+        {(beachChest || chestMessage) && (
+          <section aria-labelledby="beach-chest-heading" className="rounded-2xl bg-white/90 p-4 shadow-md ring-1 ring-amber-300">
+            <h2 id="beach-chest-heading" ref={chestHeading} tabIndex={-1} className="font-bold text-amber-950">
+              {beachChest === "day" ? "Daytime Treasure Chest" : beachChest === "night" ? "Nighttime Treasure Chest" : "Beach Treasure"}
+            </h2>
+            <p role="status" className="text-sm text-amber-950">{chestMessage}</p>
+            {beachChest && <>
+              <p className="text-sm text-amber-950">A locked chest washed ashore. It will stay here until you open it.</p>
+              {(state.inventory["winter-silver-snowflake-key"] || 0) > 0 ? (
+                <button type="button" className="mt-2 min-h-11 rounded-xl bg-teal-800 px-4 py-2 font-semibold text-white" onClick={() => {
+                  const result = openBeachChest();
+                  if (result) {
+                    setChestMessage(result);
+                    chestHeading.current?.focus();
+                  }
+                }}>Open with a Silver Snowflake Key</button>
+              ) : <p className="text-sm text-amber-950">Requires a Silver Snowflake Key. Try trading with the picnic basket seagull.</p>}
+            </>}
+          </section>
+        )}
         {/* Beach scenery provides the water bucket, grove, shop, tide pool, Snappy ride, umbrella, and picnic interactions. */}
         {state.currentForecast?.id === "wind" && (() => {
           const now = new Date();
