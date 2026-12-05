@@ -2691,8 +2691,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, wax: false, honey: false, minutesLeft: Math.ceil(remaining / 60_000) };
     }
 
-    const dateKey = getShopDateKey();
-    const wax = current.beeWaxClaimDate !== dateKey;
+    const dateKey = shorelineDayKey(new Date(now));
+    const wax = !checkedThisShorelineDay(current.beeWaxClaimDate, dateKey);
     const honey = current.beeHoneyMisses >= 2 || Math.random() < 0.3;
     setState((s) => {
       const inventory = { ...s.inventory };

@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
 import { SCENES } from "@/lib/media";
-import { getShopDateKey } from "@/lib/shop";
+import { checkedThisShorelineDay } from "@/lib/shoreline-day";
+import { useShorelineDay } from "./useShorelineDay";
 import { BEE_VISIT_COOLDOWN_MS, useGame } from "@/lib/store";
 import HiddenGroveNursery, { WateringCanIcon } from "./HiddenGroveNursery";
 import WoodlandTrail from "./WoodlandTrail";
@@ -97,7 +98,8 @@ export default function CoconutGrove() {
   const beesUnlocked = state.honeybellStage >= 3;
   const beeVisitRemaining = Math.max(0, state.beeLastVisitAt + BEE_VISIT_COOLDOWN_MS - now);
   const beeVisitMinutes = Math.ceil(beeVisitRemaining / 60_000);
-  const dailyWaxReady = state.beeWaxClaimDate !== getShopDateKey();
+  const hiveDay = useShorelineDay();
+  const dailyWaxReady = !!hiveDay && !checkedThisShorelineDay(state.beeWaxClaimDate, hiveDay);
 
   useEffect(() => {
     setMusicOverride("grove");
@@ -502,7 +504,7 @@ export default function CoconutGrove() {
                   {beeVisitRemaining > 0 ? `Bees foraging · ${beeVisitMinutes}m` : "Visit the Flower & Hive"}
                 </span>
               </button>
-              <p id="bee-rewards-description" className="mt-3 text-sm text-amber-900">The first available visit each day gives one jar of wax. Honey is not guaranteed, but it will appear by the third visit without a honey reward.</p>
+              <p id="bee-rewards-description" className="mt-3 text-sm text-amber-900">The daily wax resets at 6 a.m. Collect it on your first available visit. Honey is not guaranteed, but it will appear by the third visit without a honey reward.</p>
               <p id="bee-visit-status" className="mt-2 text-xs font-semibold text-amber-700">{dailyWaxReady ? "Daily wax ready" : "Today’s wax collected"} · Hive visits: {state.beeVisits}</p>
             </div>
           )}
