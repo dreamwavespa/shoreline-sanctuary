@@ -9,12 +9,26 @@ export const MUSEUM_CASES = [
   { name: "Crystals", ids: ["ancient-tide-crystal", "shoreline-looking-glass", "winter-everlasting-ice-crystal", "cave-calcite", "rough-enhydro", "included-quartz", "glowing-fluorite", "tidal-heart", "polished-enhydro", "sea-diamond"] },
   { name: "Shells", ids: Object.keys(ITEMS).filter(id => (ITEMS[id].category === "shell" && id !== "shell-sanddollar") || ["whispering-seashell", "trophy-nautilus"].includes(id)) },
   { name: "Fossils", ids: [FOSSIL] },
+  { name: "Antiques", ids: [
+    "locket", "tide-trinket-locket", "tide-trinket-compass", "antique-captains-compass",
+    "trophy-compass", "tarnished-compass", "display-mariners-compass", "trophy-brass-dial",
+    "trophy-ship-bell", "ship-in-a-bottle", "shipwreck-teapot-restored",
+  ] },
+  { name: "Old Coins", ids: ["old-coin", "captains-coin", "bag-old-coins"] },
 ];
 
 const coveFinds = ["ancient-tide-crystal", "rainbow-clear-pearl", "whispering-seashell", "shoreline-looking-glass", FOSSIL];
 const caveFinds = ["cave-calcite", "rough-enhydro", "included-quartz", "glowing-fluorite", "tidal-heart", "polished-enhydro"];
 
 export function museumFindHint(id: string): string | undefined {
+  if (id === "old-coin") return "Check sealed frosted bottles for a bonus find.";
+  if (["antique-captains-compass", "captains-coin", "ship-in-a-bottle"].includes(id)) return "Open sealed salvage cargo from Shelby.";
+  if (["tide-trinket-locket", "tide-trinket-compass"].includes(id)) return "Search the Hidden Cove for tide trinkets.";
+  if (id === "trophy-compass") return "Open the locked treasure chest in the Hidden Cove.";
+  if (id === "trophy-ship-bell") return "Follow the Reef Guardian bottle quest.";
+  if (id === "trophy-brass-dial") return "Follow the Star-Gazer bottle quest.";
+  if (id === "display-mariners-compass") return "Bring a Tarnished Compass to Kaiana through her Sunken Relic quest.";
+  if (id === "shipwreck-teapot-restored") return "Restore the teapot fragments from the deeper Tide Pool.";
   if (coveFinds.includes(id)) return "Search the deeper Tide Pool in the Cove.";
   if (caveFinds.includes(id)) return "Explore the offshore Crystal Cave and its crystal activities.";
   if (id.startsWith("winter-")) return "Look for winter finds around Snowy’s Winter Cove.";
