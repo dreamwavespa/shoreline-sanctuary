@@ -69,6 +69,7 @@ export const SELL_PRICES: Record<string, number> = {
   "food-seaweed-chips": 2,
   "food-sea-lettuce-wrap": 4,
   "bottled-rose-milk": 7,
+  "shipwreck-teapot-restored": 30,
   "seashell-treasure-chest": 28,
   "sea-glass-mirror": 35,
   "sewing-seashell-pillow": 12,
