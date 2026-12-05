@@ -459,7 +459,7 @@ const SCREEN_ZONE: Record<Screen, Zone> = {
   grove: "beach",
 };
 
-const SEAGULL_LOOT_TABLE = ["sealed-frosted-bottle", "shiny-soda-tab", "glass-purple"];
+const SEAGULL_LOOT_TABLE = ["sealed-frosted-bottle", "shiny-soda-tab", "glass-purple", "wind-bird-nest"];
 const DAILY_CHEST_TREASURES = [
   "trophy-map",
   "salvage-spyglass",

@@ -206,7 +206,7 @@ export default function WoodlandTrail({ onBack }: { onBack: () => void }) {
               {arrived && <button type="button" onClick={greetRobin} className="mt-3 min-h-11 rounded-xl bg-emerald-800 px-4 py-2 font-semibold text-white">Greet Robin — play her song</button>}
               {state.robinNestRepairNeeded ? (
                 <div className="mt-3">
-                  <p>The last storm loosened Robin's nest. Use a spare rescued nest to repair it.</p>
+                  <p>The last storm loosened Robin's nest. Use a spare rescued nest to repair it. Look for one among the windy beach wash-ups or trade Coconut Cream with the picnic basket seagull.</p>
                   <button type="button" disabled={(state.inventory["wind-bird-nest"] || 0) < 1} onClick={() => { if (repairRobinNest()) setAnnouncement("Robin's nest is repaired and secure."); }} className="mt-2 min-h-11 rounded-xl bg-amber-800 px-4 py-2 font-semibold text-white disabled:bg-slate-300 disabled:text-slate-700">Repair nest with spare nest ({state.inventory["wind-bird-nest"] || 0} available)</button>
                 </div>
               ) : <p className="mt-2 text-emerald-800">Nest condition: secure. Spare nests: {state.inventory["wind-bird-nest"] || 0}.</p>}
