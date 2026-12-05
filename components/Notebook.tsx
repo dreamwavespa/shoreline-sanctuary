@@ -23,7 +23,9 @@ function isDiscovered(
   entryId: string,
   kind: string
 ) {
-  if (kind === "item") return !!state.notebookDiscovered[entryId];
+  if (kind === "item") {
+    return !!state.notebookDiscovered[entryId] || (!!section.showUndiscoveredNotes && (state.inventory[entryId] || 0) > 0);
+  }
   if (kind === "sighting") return state.lookoutSightings.includes(entryId);
   if (kind === "tidepool") return state.tidePoolDiscoveries.includes(entryId);
   if (kind === "cadence") return !!state.notebookDiscovered[entryId];
@@ -79,7 +81,7 @@ function SectionPage({ section }: { section: NotebookSection }) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`text-xs font-semibold ${found ? "text-amber-900" : "text-amber-400"}`}>{label}{!found ? " — Undiscovered" : ""}</p>
-                {found && <p className="text-[11px] italic text-amber-700/80 leading-snug">{entry.note}</p>}
+                {(found || section.showUndiscoveredNotes) && <p className="text-[11px] italic text-amber-700/80 leading-snug">{entry.note}</p>}
               </div>
             </div>
           );
@@ -96,7 +98,7 @@ function SectionPage({ section }: { section: NotebookSection }) {
             </article>
           ))}
       <div className="relative mt-4 flex items-center justify-between">
-        <p className="text-[11px] text-amber-700/80 italic">Reward: {section.completionReward}</p>
+        {section.completionReward && <p className="text-[11px] text-amber-700/80 italic">Reward: {section.completionReward}</p>}
         {complete && <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold text-white bg-[#1c2f5c] rounded-full px-2.5 py-1 rotate-[-4deg] shadow ring-2 ring-[#1c2f5c]/40">✦ PAGE COMPLETED ✦</span>}
       </div>
       {section.completionRewardItemId && (

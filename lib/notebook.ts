@@ -16,7 +16,8 @@ export interface NotebookSection {
   title: string;
   anchorVillagerId: string;
   entries: NotebookEntry[];
-  completionReward: string;
+  completionReward?: string;
+  showUndiscoveredNotes?: boolean;
   completionRewardItemId?: string;
 }
 
@@ -34,6 +35,18 @@ export const NOTEBOOK_SECTIONS: NotebookSection[] = [
       { id: "catnip", kind: "item", note: "Fragrant leaves harvested for Marshmallow's future cat toys." },
       { id: "washed-beach-towel", kind: "item", note: "A towel washed onto the beach; later recyclable into two pieces of fabric." },
       { id: "bird-feather", kind: "item", note: "A feather discovered on the beach or while tending Coconut Grove." },
+    ],
+  },
+  {
+    id: "keys",
+    title: "Keys",
+    anchorVillagerId: "maeve",
+    showUndiscoveredNotes: true,
+    entries: [
+      { id: "tide-trinket-key", kind: "item", icon: "🔑", note: "Where to find it — a rare find in the Hidden Cove. What it opens — the time capsule beneath the pale-striped stone in the Cove. Look for the stone when the Lighthouse weather station forecasts an unusually low tide." },
+      { id: "salvage-brass-key", kind: "item", note: "Where to find it — look for it among the requested artifacts during Shipwreck Salvage. What it does — it is a salvage collectible and a favorite gift for Shelby." },
+      { id: "winter-silver-snowflake-key", kind: "item", icon: "🔑", note: "Where to find it — search the Winter Cove ice floes for unopened ice blocks, then chip them open with Snowy’s Ice Carving Tool. What it does — it is a keepsake listed in the Lighthouse Library’s Journal Cabinet." },
+      { id: "winter-golden-shell-key", kind: "item", icon: "🔑", note: "Where to find it — search the Winter Cove ice floes for unopened ice blocks, then chip them open with Snowy’s Ice Carving Tool. What it does — it is a keepsake listed in the Lighthouse Library’s Journal Cabinet." },
     ],
   },
   {
