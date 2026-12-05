@@ -436,8 +436,6 @@ export default function CoconutGrove() {
         <p role="status" aria-live="polite" className="rounded-xl bg-white/90 p-3 text-sm font-medium text-emerald-950 shadow-sm ring-1 ring-emerald-200">{message}</p>
 
         <p className="text-sm text-emerald-950">Select a plant to harvest or check regrowth. The illustrated paths lead to the Woodland Trail, Winter Cove, and the Beach. The seasonal patch and vegetable garden produce crops all year. Recipes and cooking are in the Workshop Kitchen’s Shoreline Cookbook; completed recipes appear in the Explorer’s Notebook.</p>
-
-        <button type="button" onClick={leave} className="min-h-12 w-full rounded-xl bg-amber-800 px-4 py-3 font-bold text-white shadow active:bg-amber-900">🪧 Follow the “To Shore” Sign</button>
       </div>
       {mysteryHerbOpen && (
         <section role="dialog" aria-modal="true" aria-labelledby="mystery-herb-title" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-3">
