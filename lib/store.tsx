@@ -1208,7 +1208,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     };
     stateRef.current = next;
     setState(next);
-    play("chestOpen");
+    play("chestOpen", 0.95);
     const names = items.map(id => ITEMS[id].name);
     if (coins) names.push(coins + " Sand Dollars");
     return "Chest opened. You found " + names.join(", ") + ".";
