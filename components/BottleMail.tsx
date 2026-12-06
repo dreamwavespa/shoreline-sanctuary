@@ -10,7 +10,7 @@ import { useGame } from "@/lib/store";
 
 const buttonClass = "min-h-11 rounded-xl bg-teal-800 px-4 py-2 font-semibold text-white disabled:bg-stone-200 disabled:text-stone-700";
 
-export default function BottleMail({ onClose }: { onClose: () => void }) {
+export default function BottleMail({ onClose, replyReady }: { onClose: () => void; replyReady: boolean }) {
   const { state, sendBottleLetter, openBottleReply } = useGame();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -20,11 +20,9 @@ export default function BottleMail({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [status, setStatus] = useState("");
-  const [now, setNow] = useState(Date.now);
   const topics = availableBottleTopics(state);
   const topic = topicId ? BOTTLE_TOPICS[topicId] : null;
   const pending = state.bottleLetters.find(letter => !letter.opened);
-  const replyReady = pending !== undefined && pending.arrivesAt <= now;
   const paper = state.inventory[BOTTLE_PAPER] || 0;
   const bottles = state.inventory[EMPTY_BOTTLE] || 0;
   const opened = state.bottleLetters.filter(letter => letter.opened);
@@ -37,12 +35,6 @@ export default function BottleMail({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (reviewing) reviewHeading.current?.focus();
   }, [reviewing]);
-
-  useEffect(() => {
-    if (!pending || replyReady) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(0, pending.arrivesAt - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [pending, replyReady]);
 
   return (
     <dialog ref={dialog} onClose={onClose} aria-labelledby="bottle-mail-title"
@@ -80,7 +72,6 @@ export default function BottleMail({ onClose }: { onClose: () => void }) {
                 setStatus("Your bottle could not be sent. Check your writing paper and empty bottles.");
                 return;
               }
-              setNow(Date.now());
               setReviewing(false);
               setTopicId("");
               setNote("");
