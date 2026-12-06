@@ -21,6 +21,20 @@ export const BOTTLE_TOPICS = {
     repeatReply: "Look around the rocky edges of the reef for shells. An abalone shell can flash green or pink when you turn it.",
     gift: "shell-abalone",
   },
+  "mint-tea": {
+    kind: "wish", recipient: "Maeve", label: "Wish for lighthouse mint tea",
+    prompt: "Could you spare a cup of your lighthouse mint tea?",
+    reply: "Here’s a cup from the kettle. I bruise the mint leaves a little first so the whole kitchen smells like the garden.",
+    repeatReply: "My mint likes a sheltered spot near the lighthouse steps. Crush a leaf gently between your fingers and you’ll know whether it’s ready to pick.",
+    gift: "food-mint-tea",
+  },
+  "sea-lavender": {
+    kind: "wish", recipient: "Elly", label: "Wish for a sprig of sea lavender",
+    prompt: "Could you send me a sprig of sea lavender from your garden?",
+    reply: "I wrapped a sprig in paper for the trip. Even when it dries, those little purple flowers keep their color.",
+    repeatReply: "Try the Coconut Grove for sea lavender. The little purple clusters are easiest to spot when you slow down and look between the taller plants.",
+    gift: "sea-lavender",
+  },
   "rowboat": {
     kind: "discovery", recipient: "Libby", label: "I repaired the rowboat",
     prompt: "The rowboat is repaired! I can finally visit the Cove.",
@@ -35,6 +49,16 @@ export const BOTTLE_TOPICS = {
     kind: "discovery", recipient: "Barnaby", label: "I restored the captain’s spyglass",
     prompt: "I restored the captain’s spyglass at Kaiana’s workbench.",
     reply: "Try looking for the lighthouse through the lens. I wonder how often the captain looked for that same light on the way home.",
+  },
+  "robin-birdhouse": {
+    kind: "discovery", recipient: "Robin", label: "I put up Robin’s birdhouse",
+    prompt: "Your birdhouse is up! I wonder who will visit it first.",
+    reply: "I stopped by for a look. The roof makes a fine perch. If you hear a quick little song from the woodland trail, that might be me trying it out.",
+  },
+  "shooting-stars": {
+    kind: "discovery", recipient: "Celeste", label: "I saw shooting stars from the lighthouse",
+    prompt: "I saw shooting stars through the lighthouse telescope. Did you see them too?",
+    reply: "I caught the last one from the beach. It was gone by the time Orion looked up, so I’m glad someone else saw it too.",
   },
 } as const;
 
@@ -53,6 +77,8 @@ interface BottleProgress {
   rowboatRepaired: boolean;
   bottleHermitShellMatched: boolean;
   bottleSpyglassRestored: boolean;
+  robinBirdhousePlaced: boolean;
+  lookoutSightings: string[];
 }
 
 export function bottlePenQuestStarted(state: { originalBottleOpened: boolean; questProgress: Record<string, boolean> }) {
@@ -60,9 +86,11 @@ export function bottlePenQuestStarted(state: { originalBottleOpened: boolean; qu
 }
 
 export function availableBottleTopics(state: BottleProgress): BottleTopicId[] {
-  const topics: BottleTopicId[] = ["moonstone", "reef-shell"];
+  const topics: BottleTopicId[] = ["moonstone", "reef-shell", "mint-tea", "sea-lavender"];
   if (state.rowboatRepaired) topics.push("rowboat");
   if (state.bottleHermitShellMatched) topics.push("hermit-shell");
   if (state.bottleSpyglassRestored) topics.push("spyglass");
+  if (state.robinBirdhousePlaced) topics.push("robin-birdhouse");
+  if (state.lookoutSightings.includes("lookout-shooting-stars")) topics.push("shooting-stars");
   return topics;
 }
