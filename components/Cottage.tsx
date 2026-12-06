@@ -36,7 +36,21 @@ const LANTERN_RESTORATION_STEPS = [
   { action: "Light the restored lantern", result: "The lantern is lit. Kaiana has placed it in the antiques cabinet." },
 ];
 
-const SALVAGE_RESTORATION_PROJECTS = [
+const LANTERN_PROJECT_ID = "salvage-ship-lantern";
+
+const RESTORATION_PROJECTS: {
+  id: string;
+  name: string;
+  artwork: string;
+  atlas?: { salvaged: string; restored: string };
+  steps: { action: string; result: string }[];
+}[] = [
+  {
+    id: LANTERN_PROJECT_ID,
+    name: "Cabin Oil Lantern",
+    artwork: "cabin-oil-lantern.webp",
+    steps: LANTERN_RESTORATION_STEPS,
+  },
   {
     id: "salvage-spyglass",
     name: "Captain’s Spyglass",
@@ -75,9 +89,41 @@ const SALVAGE_RESTORATION_PROJECTS = [
       { action: "Ring the restored bell", result: "The ship’s bell rings. You can ring it again in the antiques cabinet." },
     ],
   },
+  {
+    id: "salvage-brass-key",
+    name: "Captain’s Brass Key",
+    artwork: "restored-cottage-antiques.webp",
+    atlas: { salvaged: "left top", restored: "left center" },
+    steps: [
+      { action: "Brush grit out of the teeth", result: "The brush clears the grit from the teeth and the grooves around the bow." },
+      { action: "Polish the brass", result: "The captain’s anchor crest emerges on the polished brass." },
+    ],
+  },
+  {
+    id: "salvage-porcelain-cup",
+    name: "Blue Porcelain Teacup",
+    artwork: "restored-cottage-antiques.webp",
+    atlas: { salvaged: "right top", restored: "center" },
+    steps: [
+      { action: "Wipe salt from the porcelain", result: "The salt lifts away and a faint cobalt wave appears." },
+      { action: "Fit the missing chip", result: "The chip settles into place along the rim." },
+      { action: "Buff the porcelain", result: "The ivory glaze shines, and the cobalt waves are clear again." },
+    ],
+  },
+  {
+    id: "locket",
+    name: "Antique Locket",
+    artwork: "restored-cottage-antiques.webp",
+    atlas: { salvaged: "center bottom", restored: "right center" },
+    steps: [
+      { action: "Free the clasp", result: "The clasp moves again. The delicate hinge is ready to open." },
+      { action: "Polish the gold cover", result: "Tiny flowers shine on the cover. You can open the locket in the antiques cabinet." },
+    ],
+  },
 ];
 
-function SalvageArtwork({ file, restored }: { file: string; restored: boolean }) {
+function SalvageArtwork({ project, restored }: { project: typeof RESTORATION_PROJECTS[number]; restored: boolean }) {
+  const file = project.artwork;
   const isBell = file === "restored-ships-bell.webp";
   let image = file;
   let size = "200% 100%";
@@ -87,11 +133,16 @@ function SalvageArtwork({ file, restored }: { file: string; restored: boolean })
     size = restored ? "100% 100%" : "300% 200%";
     position = restored ? "center" : "right bottom";
   }
+  if (project.atlas) {
+    image = restored ? file : "shipwreck-finds.webp";
+    size = restored ? "300% 100%" : "300% 200%";
+    position = restored ? project.atlas.restored : project.atlas.salvaged;
+  }
 
   return (
-    <div
+    <span
       aria-hidden="true"
-      className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
+      className="mx-auto my-3 block aspect-square w-full max-w-56 bg-no-repeat"
       style={{
         backgroundImage: `url('/images/Cottage/${image}')`,
         backgroundSize: size,
@@ -104,9 +155,9 @@ function SalvageArtwork({ file, restored }: { file: string; restored: boolean })
 function CabinLanternArtwork({ state }: { state: "salvaged" | "unlit" | "lit" }) {
   const position = { salvaged: "left center", unlit: "center", lit: "right center" };
   return (
-    <div
+    <span
       aria-hidden="true"
-      className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
+      className="mx-auto my-3 block aspect-square w-full max-w-56 bg-no-repeat"
       style={{
         backgroundImage: "url('/images/Cottage/cabin-oil-lantern.webp')",
         backgroundSize: "300% 100%",
@@ -147,18 +198,31 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
   const [mosaicOpen, setMosaicOpen] = useState(false);
   const [lanternLit, setLanternLit] = useState(false);
   const [lanternStatus, setLanternStatus] = useState("");
-  const [lanternStep, setLanternStep] = useState(0);
-  const [restorationStatus, setRestorationStatus] = useState("");
-  const [restorationStarted, setRestorationStarted] = useState(false);
-
-  const [salvageProgress, setSalvageProgress] = useState<Record<string, number>>({});
+  const [salvageProgress, setSalvageProgress] = useState<Partial<Record<string, number>>>({});
+  const [selectedProject, setSelectedProject] = useState<string | null>(null);
   const [spyglassOpen, setSpyglassOpen] = useState(false);
+  const [locketOpen, setLocketOpen] = useState(false);
   const [bellRingCount, setBellRingCount] = useState(0);
-  const restoredSalvage = SALVAGE_RESTORATION_PROJECTS.filter(
-    (project) => salvageProgress[project.id] === project.steps.length,
+  const studioRef = useRef<HTMLDialogElement>(null);
+  const studioButtonRef = useRef<HTMLButtonElement>(null);
+  const workbenchHeadingRef = useRef<HTMLHeadingElement>(null);
+  const projectToRefocus = useRef<string | null>(null);
+  const projectButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const restoredSalvage = RESTORATION_PROJECTS.filter(
+    (project) => project.id !== LANTERN_PROJECT_ID && salvageProgress[project.id] === project.steps.length,
   );
+  const activeProject = RESTORATION_PROJECTS.find((project) => project.id === selectedProject);
+  const activeProgress = selectedProject ? salvageProgress[selectedProject] ?? 0 : 0;
+  const activeStep = activeProject?.steps[activeProgress];
 
-  const lanternStepDetails = LANTERN_RESTORATION_STEPS[lanternStep];
+  useEffect(() => {
+    if (selectedProject) {
+      workbenchHeadingRef.current?.focus();
+    } else if (projectToRefocus.current) {
+      projectButtons.current[projectToRefocus.current]?.focus();
+      projectToRefocus.current = null;
+    }
+  }, [selectedProject]);
 
   function lightCabinLantern(announceInCabinet = true) {
     play("cabinLanternMatch", 0.65);
@@ -166,12 +230,17 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
     setLanternStatus(announceInCabinet ? "The lantern is lit." : "");
   }
 
-  function restoreCabinLantern() {
-    if (!lanternStepDetails) return;
-    if (lanternStep === LANTERN_RESTORATION_STEPS.length - 1) lightCabinLantern(false);
-    setRestorationStatus(lanternStepDetails.result);
-    setLanternStep(lanternStep + 1);
+  function advanceRestoration() {
+    if (!activeProject || !activeStep) return;
+    const { id, steps } = activeProject;
+    if (activeProgress === steps.length - 1) {
+      if (id === LANTERN_PROJECT_ID) lightCabinLantern(false);
+      if (id === "salvage-spyglass") recordBottleDiscovery("bottleSpyglassRestored");
+      if (id === "salvage-ships-bell") play("shipsBellRing", 0.55);
+    }
+    setSalvageProgress((current) => ({ ...current, [id]: activeProgress + 1 }));
   }
+
   const [gardenOpen, setGardenOpen] = useState(false);
   const [cadenceOpen, setCadenceOpen] = useState(openNursery);
   const [marellaDiscoveries, setMarellaDiscoveries] = useState<string[]>([]);
@@ -330,61 +399,14 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
         {roomPanel === "activity" && room.id === "restoration-studio" && (
           <section aria-labelledby="kaiana-restoration-heading" className="rounded-2xl bg-amber-50 p-4 text-stone-900 shadow-md">
             <h2 id="kaiana-restoration-heading" className="font-serif text-lg font-bold">Kaiana’s Antique Restoration Studio</h2>
-            <h3 className="mt-2 font-semibold">Restore a Cabin Oil Lantern</h3>
-            <p className="mt-1 text-sm">
-              {(state.inventory["salvage-ship-lantern"] || 0) > 0
-                ? "Bring your shipwreck lantern to the workbench."
-                : "Kaiana has a salt-worn practice lantern waiting on the workbench."}
-            </p>
-            {restorationStarted && (
-              <CabinLanternArtwork state={lanternStep < 3 ? "salvaged" : lanternLit && !lanternStepDetails ? "lit" : "unlit"} />
-            )}
             <button
+              ref={studioButtonRef}
               type="button"
-              aria-disabled={!lanternStepDetails}
-              onClick={restorationStarted ? restoreCabinLantern : () => setRestorationStarted(true)}
-              className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500 aria-disabled:opacity-70"
+              onClick={() => studioRef.current?.showModal()}
+              className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500"
             >
-              {restorationStarted ? (lanternStepDetails?.action ?? "Lantern restored") : "Start lantern restoration"}
+              Open Restoration Studio
             </button>
-            <p role="status" className="mt-2 text-sm">{restorationStatus}</p>
-            {SALVAGE_RESTORATION_PROJECTS.map((project) => {
-              const progress = salvageProgress[project.id];
-              const started = progress !== undefined;
-              const completed = progress === project.steps.length;
-              const step = project.steps[progress ?? 0];
-              const previousStep = started ? project.steps[progress - 1] : undefined;
-              return (
-                <div key={project.id} className="mt-5 border-t border-amber-200 pt-4">
-                  <h3 className="font-semibold">{project.name}</h3>
-                  <p className="mt-1 text-sm">
-                    {state.inventory[project.id] > 0 ? "From your shipwreck salvage." : "Practice piece from Kaiana’s workbench."}
-                  </p>
-                  {started && <SalvageArtwork file={project.artwork} restored={completed} />}
-                  <button
-                    type="button"
-                    aria-disabled={completed}
-                    onClick={() => {
-                      if (completed) return;
-                      if (progress === project.steps.length - 1) {
-                        if (project.id === "salvage-spyglass") recordBottleDiscovery("bottleSpyglassRestored");
-                        if (project.id === "salvage-ships-bell") play("shipsBellRing", 0.55);
-                      }
-                      setSalvageProgress((current) => ({
-                        ...current,
-                        [project.id]: Math.min((current[project.id] ?? -1) + 1, project.steps.length),
-                      }));
-                    }}
-                    className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500 aria-disabled:opacity-70"
-                  >
-                    {completed ? `${project.name} restored` : started ? step.action : `Restore ${project.name}`}
-                  </button>
-                  <p role="status" className="mt-2 text-sm">
-                    {previousStep?.result}
-                  </p>
-                </div>
-              );
-            })}
           </section>
         )}
         {roomPanel === "activity" && room.id === "restoration-studio" && (
@@ -410,7 +432,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
             {restoredSalvage.map((project) => (
               <div key={project.id} className="mt-4 border-t border-amber-200 pt-4">
                 <h3 className="font-semibold">{project.name}</h3>
-                <SalvageArtwork file={project.artwork} restored />
+                <SalvageArtwork project={project} restored />
                 <p className="text-sm">{project.steps[project.steps.length - 1].result}</p>
                 {project.id === "salvage-ships-bell" && (
                   <>
@@ -427,6 +449,27 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
                     <span role="status" className="sr-only">
                       {bellRingCount > 0 && `The ship’s bell rings. Ring ${bellRingCount}.`}
                     </span>
+                  </>
+                )}
+                {project.id === "locket" && (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={locketOpen}
+                      aria-controls="kaiana-locket-reveal"
+                      onClick={() => setLocketOpen((open) => !open)}
+                      className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500"
+                    >
+                      {locketOpen ? "Close locket" : "Open locket"}
+                    </button>
+                    <div id="kaiana-locket-reveal" role="status" className="mt-2 text-sm">
+                      {locketOpen && (
+                        <>
+                          <Image src="/images/Cottage/open-antique-locket.webp" alt="" width={360} height={360} unoptimized className="mx-auto w-full max-w-56" />
+                          <p>A pressed pink beach rose and a tiny green leaf rest inside the locket.</p>
+                        </>
+                      )}
+                    </div>
                   </>
                 )}
                 {project.id === "salvage-spyglass" && (
@@ -462,6 +505,79 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
       </div></div>}
 
       </>)}
+      <dialog
+        ref={studioRef}
+        aria-labelledby="kaiana-workbench-title"
+        onClose={() => {
+          setSelectedProject(null);
+          projectToRefocus.current = null;
+          studioButtonRef.current?.focus();
+        }}
+        className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%_-_1.5rem)] max-w-xl overflow-y-auto rounded-2xl bg-amber-50 p-4 text-stone-900 shadow-2xl backdrop:bg-indigo-950/80 sm:p-6"
+      >
+        <button type="button" onClick={() => studioRef.current?.close()} className="min-h-11 rounded-xl bg-amber-100 px-3 py-2 font-semibold">
+          Close Restoration Studio
+        </button>
+        <h2 id="kaiana-workbench-title" className="mt-3 font-serif text-xl font-bold">Kaiana’s Antique Restoration Studio</h2>
+        {activeProject ? (
+          <section aria-labelledby="kaiana-active-project">
+            <button
+              type="button"
+              onClick={() => {
+                projectToRefocus.current = activeProject.id;
+                setSelectedProject(null);
+              }}
+              className="mt-2 min-h-11 rounded-xl bg-amber-100 px-3 py-2 font-semibold"
+            >
+              Back to projects
+            </button>
+            <h3 id="kaiana-active-project" ref={workbenchHeadingRef} tabIndex={-1} className="mt-3 font-semibold">{activeProject.name}</h3>
+            <p className="mt-1 text-sm">
+              {state.inventory[activeProject.id] > 0 ? "From your shipwreck salvage." : "Practice piece from Kaiana’s workbench."}
+            </p>
+            {activeProject.id === LANTERN_PROJECT_ID ? (
+              <CabinLanternArtwork state={activeProgress < 3 ? "salvaged" : !activeStep && lanternLit ? "lit" : "unlit"} />
+            ) : (
+              <SalvageArtwork project={activeProject} restored={!activeStep} />
+            )}
+            <button
+              type="button"
+              aria-disabled={!activeStep}
+              onClick={advanceRestoration}
+              className="min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500 aria-disabled:opacity-70"
+            >
+              {activeStep?.action ?? "Restoration complete"}
+            </button>
+            <p role="status" className="mt-2 min-h-5 text-sm">{activeProject.steps[activeProgress - 1]?.result}</p>
+          </section>
+        ) : (
+          <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {RESTORATION_PROJECTS.map((project) => {
+              const restored = salvageProgress[project.id] === project.steps.length;
+              return (
+                <li key={project.id}>
+                  <button
+                    ref={(button) => { projectButtons.current[project.id] = button; }}
+                    type="button"
+                    onClick={() => setSelectedProject(project.id)}
+                    className="h-full w-full rounded-xl bg-amber-100 p-2 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-amber-900"
+                  >
+                    <span className="mx-auto block w-16" aria-hidden="true">
+                      {project.id === LANTERN_PROJECT_ID ? (
+                        <CabinLanternArtwork state={restored ? "unlit" : "salvaged"} />
+                      ) : (
+                        <SalvageArtwork project={project} restored={restored} />
+                      )}
+                    </span>
+                    {project.name}
+                    {restored && <span className="block text-xs font-normal">Restored</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </dialog>
       {seasonalOpen && <div role="dialog" aria-modal="true" aria-label="Seasonal Corner" className="fixed inset-0 z-50 overflow-y-auto bg-[#241a3d] p-4"><button type="button" onClick={() => setSeasonalOpen(false)} className="mb-4 min-h-11 rounded-xl bg-amber-100 px-4 py-2 font-bold text-indigo-950">Close Seasonal Corner</button>{month === 9 ? <HalloweenCauldron /> : month === 11 ? <ChristmasAdvent musicEnabled={adventMusicEnabled} onMusicChange={setAdventMusicEnabled} /> : <p className="text-amber-100">{month === 10 ? "The Christmas Advent Tree opens December 1." : "This seasonal activity is coming soon."}</p>}</div>}
       {notebookOpen && (
         <div ref={notebookDialogRef} role="dialog" aria-modal="true" aria-label="Sanctuary Explorer's Notebook" tabIndex={-1} className="fixed inset-0 z-50">
