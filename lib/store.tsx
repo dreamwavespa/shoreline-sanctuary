@@ -8,7 +8,7 @@ import type { SpaTreatmentId } from "./spa-recipes";
 import { DEFAULT_OFFSHORE, advanceOffshore, frostNightKey, type OffshoreAction, type OffshoreProgress, type DockCatch } from "./offshore";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "./items";
-import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HOT_COCOA_PLUSHY, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
+import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HANDMADE_SNOWFLAKE_STOCKING, HOT_COCOA_PLUSHY, SNOWFLAKE_SHELL_CHARM, availableSnowflakeStockings, recordLighthouseStocking, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
 import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
@@ -560,6 +560,7 @@ interface Ctx {
   shareRetreatPicnic: () => { postcard: true } | { treatId: string } | null;
   sendRetreatPostcard: (id: RetreatPostcardId, recipient: PostcardRecipient) => boolean;
   saveCrystalBowl: (bowl: CrystalBowl) => boolean;
+  lighthouseStockingAction: (action: "leave" | "collect") => boolean;
   christmasStockingAction: (action: "hang" | "open") => boolean;
   craft: (recipeId: string, cost: { itemId: string; count: number }[]) => boolean;
   cook: (cost: { itemId: string; count: number }[], outputItemId: string, outputCount?: number) => boolean;
@@ -1502,6 +1503,30 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = next;
     setState(next);
     play("sparkle", 0.45);
+    return true;
+  };
+
+  const lighthouseStockingAction = (action: "leave" | "collect") => {
+    const today = shorelineDayKey();
+    const change = (previous: GameState): GameState | null => {
+      const crafted = recordLighthouseStocking(previous.crafted, action, today);
+      if (!crafted) return null;
+      const { inventory } = previous;
+      if (action === "leave") {
+        const owned = inventory[HANDMADE_SNOWFLAKE_STOCKING] || 0;
+        if (availableSnowflakeStockings(owned) < 1) return null;
+        return { ...previous, crafted, inventory: { ...inventory, [HANDMADE_SNOWFLAKE_STOCKING]: owned - 1 } };
+      }
+      return {
+        ...previous,
+        crafted,
+        inventory: { ...inventory, [SNOWFLAKE_SHELL_CHARM]: (inventory[SNOWFLAKE_SHELL_CHARM] || 0) + 1 },
+        notebookDiscovered: { ...previous.notebookDiscovered, [SNOWFLAKE_SHELL_CHARM]: true },
+      };
+    };
+    if (!change(stateRef.current)) return false;
+    setState(previous => change(previous) ?? previous);
+    play(action === "leave" ? "craftSuccess" : "sparkle");
     return true;
   };
 
@@ -3494,6 +3519,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       saveCrystalBowl,
       craft,
       christmasStockingAction,
+      lighthouseStockingAction,
       cook,
       feedCadenceFood,
       useCadenceBubbleBath: () => useInventoryServing("cadence-rose-milk-bubble-bath"),

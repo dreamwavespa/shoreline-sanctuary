@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { MARSHMALLOW_TREAT_COOLDOWN_MS, useGame } from "@/lib/store";
+import { availableSnowflakeStockings, HANDMADE_SNOWFLAKE_STOCKING, lighthouseStockingStatus } from "@/lib/christmas-stocking";
+import { shorelineDayKey } from "@/lib/shoreline-day";
 import { SCENES } from "@/lib/media";
 import LighthouseLibrary from "./LighthouseLibrary";
 import LighthouseLookout from "./LighthouseLookout";
@@ -9,6 +11,39 @@ import WeatherStation from "./WeatherStation";
 import { OldKeepersLetter } from "./CoveTimeCapsule";
 import MarshmallowCarePanel from "./MarshmallowCarePanel";
 import MaeveFriendship from "./MaeveFriendship";
+
+function LighthouseStockingGift() {
+  const { state, lighthouseStockingAction } = useGame();
+  const [today, setToday] = useState(() => shorelineDayKey());
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const handleGift = (action: "leave" | "collect") => {
+    if (lighthouseStockingAction(action)) headingRef.current?.focus();
+  };
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(shorelineDayKey()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const gift = lighthouseStockingStatus(state.crafted, today);
+  const available = availableSnowflakeStockings(state.inventory[HANDMADE_SNOWFLAKE_STOCKING] || 0);
+  if (!gift.left && !(state.inventory[HANDMADE_SNOWFLAKE_STOCKING] > 0)) return null;
+
+  return <section aria-labelledby="lighthouse-stocking-title" className="my-3 rounded-xl bg-white p-4">
+    <h3 id="lighthouse-stocking-title" ref={headingRef} tabIndex={-1} className="font-bold text-teal-950">A Stocking for Maeve</h3>
+    {gift.received ? <>
+      <p className="mt-2">“Thank you for the beautiful stocking. I tucked a little shell charm beside the teapot for you. Happy Christmas! With love, Maeve.”</p>
+      <p className="mt-2" role="status">Snowflake Shell Charm added to your inventory.</p>
+    </> : gift.ready ? <>
+      <p className="mt-2">Maeve left a thank-you note and a small parcel beside the teapot.</p>
+      <button type="button" className="mt-2 min-h-11 rounded-lg bg-teal-800 px-3 text-white" onClick={() => handleGift("collect")}>Read Maeve’s note and collect the charm</button>
+    </> : gift.left ? (
+      <p className="mt-2" role="status">Your stocking is waiting beside Maeve’s teapot. Come back after 6 a.m. the next Shoreline day.</p>
+    ) : <>
+      <p className="mt-2">Leave a handmade Fluffy Snowflake Stocking beside Maeve’s teapot as a surprise.</p>
+      {available > 0 ? <button type="button" className="mt-2 min-h-11 rounded-lg bg-teal-800 px-3 text-white" onClick={() => handleGift("leave")}>Gift one handmade stocking to Maeve</button>
+        : <p className="mt-2">Your handmade stockings are on display. Take one down or sew another to give to Maeve.</p>}
+    </>}
+  </section>;
+}
 
 const SIGHTINGS = [
   { emoji: "⛵", text: "A distant sailboat, cutting a lazy line across the horizon." },
@@ -394,7 +429,7 @@ export default function LighthouseScreen() {
               <h2 id="lighthouse-activity-title" ref={activityHeadingRef} tabIndex={-1} className="text-lg font-bold text-amber-950">{activityTitle}</h2>
               <button type="button" onClick={closeActivity} className="rounded-lg bg-amber-800 px-4 py-2 font-semibold text-white">Close</button>
             </div>
-            {activity === "maeve" && <><WeatherStation mode="tea" /><MaeveFriendship /><OldKeepersLetter /></>}
+            {activity === "maeve" && <><WeatherStation mode="tea" /><LighthouseStockingGift /><MaeveFriendship /><OldKeepersLetter /></>}
             {activity === "weather" && <WeatherStation mode="weather" />}
             {activity === "marshmallow" && <><h3 className="px-2 py-2 font-semibold text-rose-900">Care and Play with Marshmallow</h3><MarshmallowCard /><MarshmallowCarePanel embedded /></>}
             {activity === "binoculars" && (

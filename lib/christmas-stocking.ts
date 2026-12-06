@@ -1,5 +1,33 @@
 export const CHRISTMAS_STOCKING = "sewing-fluffy-christmas-stocking";
-export const CHRISTMAS_STOCKING_ART = "/images/Christmas/Gifts/Fluffy-Snowflake-Stocking.png";
+export const CHRISTMAS_STOCKING_ART = "/images/Christmas/Gifts/Fluffy-Christmas-Stocking.webp";
+export const ADVENT_STOCKING = "advent-snowflake-stocking";
+export const HANDMADE_SNOWFLAKE_STOCKING = "sewing-fluffy-snowflake-stocking";
+export const SNOWFLAKE_SHELL_CHARM = "snowflake-shell-charm";
+export const HUT_DISPLAYS_KEY = "shoreline-hut-displays-v1";
+
+const LIGHTHOUSE_GIFT = "lighthouse-stocking:left:";
+const LIGHTHOUSE_THANKS = "lighthouse-stocking:received";
+
+export function lighthouseStockingStatus(crafted: readonly string[], today: string) {
+  const left = crafted.find(entry => entry.startsWith(LIGHTHOUSE_GIFT));
+  const received = crafted.includes(LIGHTHOUSE_THANKS);
+  return { left: Boolean(left), received, ready: Boolean(left && !received && today > left.slice(LIGHTHOUSE_GIFT.length)) };
+}
+
+export function recordLighthouseStocking(crafted: readonly string[], action: "leave" | "collect", today: string) {
+  const status = lighthouseStockingStatus(crafted, today);
+  if (action === "leave") return status.left ? null : [...crafted, LIGHTHOUSE_GIFT + today];
+  return status.ready ? [...crafted, LIGHTHOUSE_THANKS] : null;
+}
+
+export function availableSnowflakeStockings(inventoryCount: number) {
+  try {
+    const displays = JSON.parse(window.localStorage.getItem(HUT_DISPLAYS_KEY) || "{}") as Record<string, unknown>;
+    return Math.max(0, inventoryCount - Object.values(displays).filter(id => id === HANDMADE_SNOWFLAKE_STOCKING).length);
+  } catch {
+    return inventoryCount;
+  }
+}
 export const FOREVER_SNOWMAN = "forever-snowman";
 export const HOT_COCOA_PLUSHY = "sewing-hot-cocoa-plushy";
 export const WINTER_SPICE_DRINK = "food-winter-spice-drink";

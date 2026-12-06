@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useGame } from "@/lib/store";
 import { ITEMS } from "@/lib/items";
-import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_ART, FOREVER_SNOWMAN, christmasStockingStatus } from "@/lib/christmas-stocking";
+import { ADVENT_STOCKING, CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_ART, FOREVER_SNOWMAN, HANDMADE_SNOWFLAKE_STOCKING, HUT_DISPLAYS_KEY, christmasStockingStatus } from "@/lib/christmas-stocking";
 import { ARCHIE_BIRD, PATIO_BIRDS } from "@/lib/shoreline-field-guides";
 import { ARCHIE_GIFTS, ARCHIE_STORAGE_KEY, type ArchieGift } from "@/lib/archie";
 
@@ -196,6 +196,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
   const slotAccepts = (slot: string, id: string) => {
     if (isSnowmanSlot(slot) || id === FOREVER_SNOWMAN) return isSnowmanSlot(slot) && id === FOREVER_SNOWMAN;
     if (id === CHRISTMAS_STOCKING) return false;
+    if (id === ADVENT_STOCKING || id === HANDMADE_SNOWFLAKE_STOCKING) return slot === "fireplace-mantel" || slot.startsWith("shelf");
     if (id === "snappy-current-keepsake") return slot.startsWith("shelf");
     if (snowBasket(id)) return slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf") || slot === "patio-table";
     if (isWallSlot(slot)) return !isArrangement(id) && isWallDecor(id);
@@ -225,7 +226,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
   };
   const savePlacement = (next: Record<string, string>) => {
     setPlacements(next);
-    try { window.localStorage.setItem("shoreline-hut-displays-v1", JSON.stringify(next)); } catch {}
+    try { window.localStorage.setItem(HUT_DISPLAYS_KEY, JSON.stringify(next)); } catch {}
   };
   const place = (id: string) => {
     if (!selectedSlot) return;
@@ -518,7 +519,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     try { const flowers = JSON.parse(window.localStorage.getItem("shoreline-patio-flower-box-v1") || "[]"); if (Array.isArray(flowers)) setPatioBoxFlowers(flowers.filter(x => typeof x === "string")); } catch {}
     try { const flowers = JSON.parse(window.localStorage.getItem("shoreline-tidekeeper-flowers-v1") || "[]"); if (Array.isArray(flowers)) setVaseFlowers(flowers.filter(x => typeof x === "string")); } catch {}
     try {
-      const stored = JSON.parse(window.localStorage.getItem("shoreline-hut-displays-v1") || "{}");
+      const stored = JSON.parse(window.localStorage.getItem(HUT_DISPLAYS_KEY) || "{}");
       if (stored && typeof stored === "object" && !Array.isArray(stored)) {
         const legacyFlower = stored["patio-planter"];
         if (typeof legacyFlower === "string" && ((legacyFlower.startsWith("plant-") && /flower|rose/i.test(ITEMS[legacyFlower]?.name || "")) || (legacyFlower.startsWith("flower-") && /flower|rose|bouquet/i.test(ITEMS[legacyFlower]?.name || "")))) {
@@ -528,7 +529,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
           setPatioBoxFlowers(nextFlowers);
           window.localStorage.setItem("shoreline-patio-flower-box-v1", JSON.stringify(nextFlowers));
           delete stored["patio-planter"];
-          window.localStorage.setItem("shoreline-hut-displays-v1", JSON.stringify(stored));
+          window.localStorage.setItem(HUT_DISPLAYS_KEY, JSON.stringify(stored));
         }
         setPlacements(stored);
       }
