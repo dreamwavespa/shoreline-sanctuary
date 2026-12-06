@@ -97,7 +97,7 @@ function CabinLanternArtwork({ state }: { state: "salvaged" | "unlit" | "lit" })
 }
 
 export default function Cottage({ openNursery = false, onGoToKitchen }: { openNursery?: boolean; onGoToKitchen?: () => void }) {
-  const { state, setMusicOverride, collectItem, play } = useGame();
+  const { state, setMusicOverride, collectItem, play, recordBottleDiscovery } = useGame();
   const [roomId, setRoomId] = useState<string | null>(null);
   const [roomDetailsOpen, setRoomDetailsOpen] = useState(false);
   const [roomPanel, setRoomPanel] = useState<"friendship" | "activity">("friendship");
@@ -345,6 +345,9 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
                     aria-disabled={completed}
                     onClick={() => {
                       if (completed) return;
+                      if (project.id === "salvage-spyglass" && progress === project.steps.length - 1) {
+                        recordBottleDiscovery("bottleSpyglassRestored");
+                      }
                       setSalvageProgress((current) => ({
                         ...current,
                         [project.id]: Math.min((current[project.id] ?? -1) + 1, project.steps.length),

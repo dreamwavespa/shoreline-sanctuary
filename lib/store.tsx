@@ -7,6 +7,10 @@ import {
 import type { SpaTreatmentId } from "./spa-recipes";
 import { DEFAULT_OFFSHORE, advanceOffshore, frostNightKey, type OffshoreAction, type OffshoreProgress, type DockCatch } from "./offshore";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  availableBottleTopics, bottlePenQuestStarted, BOTTLE_NOTE_LIMIT, BOTTLE_PAPER, BOTTLE_REPLY_DELAY,
+  BOTTLE_TOPICS, EMPTY_BOTTLE, SEASHELL_PEN, type BottleLetter, type BottleTopicId,
+} from "./bottleMail";
 import { ITEMS } from "./items";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
@@ -150,6 +154,10 @@ interface GameState {
   bucketCount: number;
   bucketsFilled: number;
   crafted: string[];
+  originalBottleOpened: boolean;
+  bottleHermitShellMatched: boolean;
+  bottleSpyglassRestored: boolean;
+  bottleLetters: BottleLetter[];
   questProgress: Record<string, boolean>;
   workshopUnlocked: boolean;
   totalCollected: number;
@@ -336,6 +344,10 @@ const DEFAULT_STATE: GameState = {
   bucketCount: 0,
   bucketsFilled: 0,
   crafted: [],
+  originalBottleOpened: false,
+  bottleHermitShellMatched: false,
+  bottleSpyglassRestored: false,
+  bottleLetters: [],
   questProgress: {},
   workshopUnlocked: false,
   totalCollected: 0,
@@ -570,6 +582,11 @@ interface Ctx {
   iceCreamAction: (action: "flavor" | "topping" | "assemble", first: string, second?: string, fruit?: string, toppingChoice?: string) => boolean;
   useBabyBottle: (action: "rose" | "berry" | "orange" | "water" | "feed") => boolean;
   bottleRoseMilk: () => boolean;
+  openOriginalBottle: () => void;
+  findSeashellPen: () => void;
+  recordBottleDiscovery: (discovery: "bottleHermitShellMatched" | "bottleSpyglassRestored") => void;
+  sendBottleLetter: (topicId: BottleTopicId, note: string) => boolean;
+  openBottleReply: () => boolean;
   claimQuest: (quest: QuestDef) => boolean;
   openChest: (cost: { itemId: string; count: number }[]) => boolean;
   searchChest: () => string | null;
@@ -1798,6 +1815,67 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  const openOriginalBottle = () => {
+    setState(current => current.originalBottleOpened ? current : { ...current, originalBottleOpened: true });
+    playBottleSequence();
+  };
+
+  const findSeashellPen = () => {
+    const current = stateRef.current;
+    if (!bottlePenQuestStarted(current) || current.inventory[SEASHELL_PEN]) return;
+    const next = { ...current, inventory: { ...current.inventory, [SEASHELL_PEN]: 1 } };
+    stateRef.current = next;
+    setState(next);
+    play("shell");
+    toast("You found the Seashell Pen! Visit Bottles to write a message.");
+  };
+
+  const recordBottleDiscovery = (discovery: "bottleHermitShellMatched" | "bottleSpyglassRestored") => {
+    setState(current => current[discovery] ? current : { ...current, [discovery]: true });
+  };
+
+  const sendBottleLetter = (topicId: BottleTopicId, note: string) => {
+    const current = stateRef.current;
+    const { inventory, bottleLetters } = current;
+    if (!inventory[SEASHELL_PEN] || !inventory[BOTTLE_PAPER] || !inventory[EMPTY_BOTTLE]
+      || bottleLetters.some(letter => !letter.opened) || !availableBottleTopics(current).includes(topicId)) return false;
+    const topic = BOTTLE_TOPICS[topicId];
+    const letter: BottleLetter = {
+      topicId, note: note.trim().slice(0, BOTTLE_NOTE_LIMIT), opened: false,
+      arrivesAt: Date.now() + BOTTLE_REPLY_DELAY, reply: topic.reply,
+    };
+    if ("gift" in topic) {
+      if (bottleLetters.some(previous => previous.topicId === topicId)) letter.reply = topic.repeatReply;
+      else letter.gift = topic.gift;
+    }
+    const next = {
+      ...current,
+      inventory: { ...inventory, [BOTTLE_PAPER]: inventory[BOTTLE_PAPER] - 1, [EMPTY_BOTTLE]: inventory[EMPTY_BOTTLE] - 1 },
+      bottleLetters: [...bottleLetters, letter],
+    };
+    stateRef.current = next;
+    setState(next);
+    play("bottleGlass");
+    return true;
+  };
+
+  const openBottleReply = () => {
+    const current = stateRef.current;
+    const index = current.bottleLetters.findIndex(letter => !letter.opened && letter.arrivesAt <= Date.now());
+    if (index < 0) return false;
+    const { gift } = current.bottleLetters[index];
+    const next = {
+      ...current,
+      inventory: gift ? { ...current.inventory, [gift]: (current.inventory[gift] || 0) + 1 } : current.inventory,
+      notebookDiscovered: gift ? { ...current.notebookDiscovered, [gift]: true } : current.notebookDiscovered,
+      bottleLetters: current.bottleLetters.map((letter, i) => i === index ? { ...letter, opened: true } : letter),
+    };
+    stateRef.current = next;
+    setState(next);
+    playBottleSequence();
+    return true;
+  };
+
   const claimQuest = (quest: QuestDef) => {
     if (state.questProgress[quest.id]) return false;
     if (quest.requiresFlag && !(state as any)[quest.requiresFlag]) return false;
@@ -2786,7 +2864,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         const inventory = { ...s.inventory };
         const pack = GLAZE_PACKS[itemId];
         if (pack) for (const entry of pack.contents) inventory[entry.itemId] = (inventory[entry.itemId] || 0) + entry.count;
-        else inventory[itemId] = (inventory[itemId] || 0) + 1;
+        else inventory[itemId] = (inventory[itemId] || 0) + (listing.quantity ?? 1);
         return inventory;
       })(),
       seaweedDiscoveryPurchases: discoveryDate
@@ -3471,6 +3549,11 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       iceCreamAction,
       useBabyBottle,
       bottleRoseMilk,
+      openOriginalBottle,
+      findSeashellPen,
+      recordBottleDiscovery,
+      sendBottleLetter,
+      openBottleReply,
       claimQuest,
       openChest,
       searchChest,

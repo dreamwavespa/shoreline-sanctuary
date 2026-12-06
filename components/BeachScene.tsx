@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const versionedImage = (src: string) => src.startsWith("/images/") ? `${src}?v=${process.env.NEXT_PUBLIC_SHORELINE_ASSET_VERSION || "development"}` : src;
 import Image from "next/image";
 import { ITEMS, rollSpawn } from "@/lib/items";
+import { bottlePenQuestStarted, SEASHELL_PEN } from "@/lib/bottleMail";
 import { useGame, savedWindTreasureItem } from "@/lib/store";
 import { SCENES } from "@/lib/media";
 import { VILLAGERS } from "@/lib/villagers";
@@ -622,7 +623,10 @@ function BeachBouncyBall({ nighttime, inventory, crafted }: { nighttime: boolean
 }
 
 export default function BeachScene() {
-  const { state, collectItem, collectWindTreasure, collectSeaWater, setScreen, lastToast, play, markVillagerEncounter, checkBeachChest, openBeachChest } = useGame();
+  const { state, collectItem, findSeashellPen, collectWindTreasure, collectSeaWater, setScreen, lastToast, play, markVillagerEncounter, checkBeachChest, openBeachChest } = useGame();
+  const [penFoundHere, setPenFoundHere] = useState(false);
+  const penMessageRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (penFoundHere) penMessageRef.current?.focus(); }, [penFoundHere]);
   const [chestMessage, setChestMessage] = useState("");
   const chestHeading = useRef<HTMLHeadingElement>(null);
   const beachChest = state.beachChest;
@@ -770,6 +774,14 @@ export default function BeachScene() {
           className="absolute left-[38%] top-[24%] z-20 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center focus-visible:rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300">
           <Image src={versionedImage("/images/Seaweed-and-salt-transparent.PNG")} alt="" aria-hidden="true" width={110} height={110} unoptimized className="h-full w-full object-contain drop-shadow-lg" />
         </button>
+        {bottlePenQuestStarted(state) && !state.inventory[SEASHELL_PEN] && (
+          <button type="button" aria-label="Search near the tide line for the Seashell Pen"
+            onClick={() => { findSeashellPen(); setPenFoundHere(true); }}
+            className="absolute left-[65%] top-[88%] z-20 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-2xl shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-teal-900">
+            <Image src={ITEMS[SEASHELL_PEN].icon} alt="" width={48} height={48} unoptimized className="h-11 w-11 object-contain" />
+          </button>
+        )}
+        {penFoundHere && <p ref={penMessageRef} tabIndex={-1} className="absolute bottom-3 left-3 right-3 z-20 rounded-xl bg-amber-50 p-3 font-semibold text-stone-900">You found the Seashell Pen. Visit Bottles to write a message.</p>}
         {/* In-scene activities reuse the original handlers and game dialogs. */}
         <button
           type="button"
