@@ -30,7 +30,7 @@ const COTTAGE_MOSAICS = [
 ];
 
 export default function Cottage({ openNursery = false, onGoToKitchen }: { openNursery?: boolean; onGoToKitchen?: () => void }) {
-  const { state, setMusicOverride, collectItem } = useGame();
+  const { state, setMusicOverride, collectItem, play } = useGame();
   const [roomId, setRoomId] = useState<string | null>(null);
   const [roomDetailsOpen, setRoomDetailsOpen] = useState(false);
   const [roomPanel, setRoomPanel] = useState<"friendship" | "activity">("friendship");
@@ -58,6 +58,8 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
   }, [notebookOpen]);
   const [sortingOpen, setSortingOpen] = useState(false);
   const [mosaicOpen, setMosaicOpen] = useState(false);
+  const [lanternLit, setLanternLit] = useState(false);
+  const [lanternStatus, setLanternStatus] = useState("");
   const [gardenOpen, setGardenOpen] = useState(false);
   const [cadenceOpen, setCadenceOpen] = useState(openNursery);
   const [marellaDiscoveries, setMarellaDiscoveries] = useState<string[]>([]);
@@ -213,6 +215,33 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
 
         {roomPanel === "activity" && room.id === "restoration-studio" && (state.inventory["kaiana-antique-crystal-curio-case"] || 0) > 0 && <section aria-labelledby="kaiana-curio-heading" className="rounded-2xl bg-gradient-to-br from-amber-50 to-stone-100 p-4 shadow-md ring-2 ring-amber-400"><p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Explorer's Notebook Reward</p><h2 id="kaiana-curio-heading" className="mt-1 font-serif text-lg font-bold text-stone-900">🗄️ Kaiana’s Antique Crystal Curio Case</h2><Image src="/images/Kaiana’s-case.PNG" alt="Kaiana’s Antique Crystal Curio Case, a restored driftwood and brass glass cabinet displaying crystals and restored seaside relics" width={1024} height={1024} unoptimized className="mt-3 w-full rounded-xl object-cover shadow" /><p className="mt-3 text-sm text-stone-700">The restored driftwood-and-brass cabinet now stands in Kaiana’s studio, its glass shelves displaying treasures from your Gems & Restorations discoveries.</p><p className="mt-2 text-xs font-semibold text-amber-900">Unlocked by completing Gems & Restorations 9/9.</p></section>}
 
+        {roomPanel === "activity" && room.id === "restoration-studio" && (
+          <section aria-labelledby="kaiana-antiques-heading" className="rounded-2xl bg-amber-50 p-4 text-stone-900 shadow-md">
+            <h2 id="kaiana-antiques-heading" className="font-serif text-lg font-bold">Kaiana’s Antiques Cabinet</h2>
+            <h3 className="mt-2 font-semibold">Cabin Oil Lantern</h3>
+            <div
+              aria-hidden="true"
+              className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
+              style={{
+                backgroundImage: "url('/images/Cottage/cabin-oil-lantern.webp')",
+                backgroundSize: "300% 100%",
+                backgroundPosition: lanternLit ? "right center" : "center",
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (!lanternLit) play("cabinLanternMatch", 0.65);
+                setLanternLit(!lanternLit);
+                setLanternStatus(lanternLit ? "The lantern is out." : "The lantern is lit.");
+              }}
+              className="min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500"
+            >
+              {lanternLit ? "Put out lantern" : "Light lantern"}
+            </button>
+            <p role="status" className="mt-2 min-h-5 text-sm">{lanternStatus}</p>
+          </section>
+        )}
         {roomPanel === "activity" && room.id === "restoration-studio" && <section aria-labelledby="mosaic-game-heading" className="rounded-2xl bg-gradient-to-br from-violet-50 to-cyan-100 p-4 shadow-md ring-1 ring-violet-200"><p className="text-[11px] font-semibold uppercase tracking-wide text-violet-800">Kaiana's Mini-Game</p><h2 id="mosaic-game-heading" className="mt-1 font-serif text-lg font-bold text-indigo-950">🎨 Kaiana's Mosaic Studio</h2><p className="mt-1 text-sm text-indigo-800">Fit oddly shaped sea glass into three mosaic designs. Finished pieces become framed cottage decorations.</p><button ref={mosaicButtonRef} type="button" onClick={() => setMosaicOpen(true)} className="mt-3 w-full rounded-xl bg-violet-700 py-3 font-bold text-white shadow active:bg-violet-800">Open Mosaic Studio</button></section>}
 
         {roomPanel === "friendship" && <div className="rounded-2xl bg-white/90 p-4 shadow-md ring-1 ring-indigo-200"><p className="text-[11px] font-semibold text-indigo-800/70 uppercase tracking-wide mb-1.5">Cottage Harmony Engine</p><p className="text-sm text-indigo-900 font-semibold mb-1">{bondedSisterCount}/4 Sisters bonded</p><p className="text-xs text-indigo-700">{currentLayer ? currentLayer.description : "Give a loved gift to a sister to start the music."}</p><div className="flex gap-1 mt-3">{COTTAGE_ROOMS.map((r) => { const bonded = (state.villagerGiftCounts[r.ownerId] || 0) > 0; return <div key={r.id} className={`flex-1 h-1.5 rounded-full ${bonded ? "bg-indigo-500" : "bg-indigo-100"}`} title={`${VILLAGERS[r.ownerId].name}${bonded ? " — bonded" : ""}`} />; })}</div></div>}
