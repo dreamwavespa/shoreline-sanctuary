@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useGame } from "@/lib/store";
 
 const shells = {
   blue: { shape: "round", pattern: "striped", detail: "cream with blue stripes" },
@@ -54,6 +55,7 @@ const rounds: { crab: string; portrait: string; request: string; choices: Choice
 const shellSizes = { small: 48, medium: 62, large: 76 };
 
 export default function HermitCrabShellMatch({ onClose }: { onClose: () => void }) {
+  const { recordBottleDiscovery } = useGame();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const clueRef = useRef<HTMLHeadingElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -80,6 +82,7 @@ export default function HermitCrabShellMatch({ onClose }: { onClose: () => void 
   function choose(choice: Choice, index: number) {
     if (matched) return;
     if (index === round.match) {
+      recordBottleDiscovery("bottleHermitShellMatched");
       announce(lastRound ? "A perfect fit! You found a shell for every request." : "A perfect fit! The crab tucks into its shell, then peeks out and takes a few little steps.");
       setMatched(true);
       return;

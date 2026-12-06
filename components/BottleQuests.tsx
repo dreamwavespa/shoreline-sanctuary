@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import BottleMail from "./BottleMail";
+import { SEASHELL_PEN, bottlePenQuestStarted } from "@/lib/bottleMail";
 import { QuestDef, QUESTS } from "@/lib/quests";
 import { useGame } from "@/lib/store";
 import { ITEMS } from "@/lib/items";
@@ -9,7 +11,8 @@ import { FOUND_BOTTLE_MESSAGES } from "@/lib/bottleFinds";
 import { isCadenceDuckyRescued } from "@/lib/cadenceQuest";
 
 export default function BottleQuests() {
-  const { state, claimQuest, hasEnough, inspectFoundBottle, playBottleSequence, setMusicOverride } = useGame();
+  const { state, claimQuest, hasEnough, inspectFoundBottle, openOriginalBottle, setMusicOverride } = useGame();
+  const [mailOpen, setMailOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [stationPanel, setStationPanel] = useState<"frosted" | "original" | "hourglass" | "journal" | null>(null);
   const [isNight, setIsNight] = useState(false);
@@ -67,6 +70,18 @@ export default function BottleQuests() {
 
   return <div className="h-full overflow-y-auto bg-[#123f3b]">
     <h1 className="sr-only">The Enchanted Bottle Station</h1>
+    <div className="max-w-2xl mx-auto px-4 pt-px">
+      {bottlePenQuestStarted(state) && (
+        <section aria-labelledby="bottle-pen-heading" className="my-3 rounded-2xl bg-amber-50 p-4 text-stone-900">
+          <h2 id="bottle-pen-heading" className="font-serif text-xl font-bold">Messages from Shoreline</h2>
+          {state.inventory[SEASHELL_PEN] ? <>
+            <p className="my-2">Your Seashell Pen is ready at the pavilion.</p>
+            <button type="button" onClick={() => setMailOpen(true)} className="min-h-11 rounded-xl bg-teal-800 px-4 py-2 font-semibold text-white">Write a Message or Check for Replies</button>
+          </> : <p className="mt-2">A note in the original bottle mentions a seashell pen. Search the beach near the tide line to find it.</p>}
+        </section>
+      )}
+      {mailOpen && <BottleMail onClose={() => setMailOpen(false)} />}
+    </div>
     <div className="relative w-full max-w-2xl mx-auto" style={{aspectRatio:"2 / 3"}}>
       <Image src={isNight ? "/images/Bottle-quest-night.PNG" : "/images/Bottle-quest-day.PNG"} alt={isNight ? "Moonlit seaside bottle pavilion with shelves, a basket, hourglass, and journal" : "Sunlit seaside bottle pavilion with shelves, a basket, hourglass, and journal"} fill unoptimized sizes="(max-width: 640px) 100vw, 640px" className="object-cover" priority />
       <button type="button" aria-label="Open frosted bottles found on the beach" title="Open frosted bottles found on the beach" onClick={() => setStationPanel("frosted")} className="absolute rounded-xl border-2 border-transparent focus-visible:border-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-teal-700" style={{left:"1%",top:"29%",width:"30%",height:"53%"}}><span className="sr-only">Open frosted bottles found on the beach</span></button>
@@ -83,10 +98,10 @@ export default function BottleQuests() {
         <div className="sticky top-0 z-10 flex justify-end bg-[#fbf3e3] pb-2"><button type="button" onClick={() => setStationPanel(null)} className="min-h-12 rounded-xl bg-teal-800 px-5 py-2 font-semibold text-white">Close</button></div>
         {stationPanel === "frosted" && <div>      <section aria-labelledby="found-bottles-heading" className="rounded-2xl bg-gradient-to-br from-cyan-50 to-amber-50 p-5 shadow-md ring-1 ring-cyan-300">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-800">Found Along the Tide Line</p><h2 id="found-bottles-heading" className="mt-1 font-serif text-xl font-bold text-amber-950">🍾 Sealed Frosted Bottles</h2>
-        <p className="mt-1 text-sm text-amber-800">Check each sealed bottle for a note and an occasional tucked-away treasure. After opening, the empty bottle can be used for sand art.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-center text-sm"><div className="rounded-xl bg-white/80 p-3 ring-1 ring-cyan-200"><p className="font-bold text-teal-900">{sealedBottleCount}</p><p className="text-xs text-teal-700">Sealed to check</p></div><div className="rounded-xl bg-white/80 p-3 ring-1 ring-amber-200"><p className="font-bold text-amber-900">{emptyBottleCount}</p><p className="text-xs text-amber-700">Empty for crafting</p></div></div>
+        <p className="mt-1 text-sm text-amber-800">Check each sealed bottle for a note and an occasional tucked-away treasure. After opening, the empty bottle can be used for sand art or to send a letter.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-center text-sm"><div className="rounded-xl bg-white/80 p-3 ring-1 ring-cyan-200"><p className="font-bold text-teal-900">{sealedBottleCount}</p><p className="text-xs text-teal-700">Sealed to check</p></div><div className="rounded-xl bg-white/80 p-3 ring-1 ring-amber-200"><p className="font-bold text-amber-900">{emptyBottleCount}</p><p className="text-xs text-amber-700">Empty to reuse</p></div></div>
         <button type="button" disabled={sealedBottleCount < 1} onClick={() => { const result = inspectFoundBottle(); if (result) setLatestFind(result); }} className="mt-3 min-h-12 w-full rounded-xl bg-teal-700 px-4 py-3 font-bold text-white shadow active:bg-teal-800 disabled:bg-teal-200 disabled:text-teal-600">{sealedBottleCount > 0 ? "Open a Sealed Bottle" : "No Sealed Bottles to Check"}</button>
-        {latestMessage && <div role="status" aria-live="polite" className="mt-4 rounded-xl bg-white p-4 text-left shadow-inner ring-1 ring-amber-200"><p className="text-xs font-bold uppercase tracking-wide text-amber-700">Message Inside</p><p className="mt-2 font-serif text-lg leading-relaxed text-slate-800">“{latestMessage.text}”</p>{latestBonus && <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-center ring-1 ring-emerald-200"><p className="font-bold text-emerald-900">Bonus find: {latestBonus.name}</p>{latestBonus.isEmoji ? <span aria-hidden="true" className="mt-2 block text-4xl">{latestBonus.icon}</span> : <div className="relative mx-auto mt-3 h-80 w-full max-w-48 overflow-hidden rounded-xl bg-amber-50 shadow-md ring-1 ring-amber-300"><Image src={latestBonus.icon} alt={latestBonus.artDescription || latestBonus.name} fill unoptimized sizes="192px" className="object-contain" /></div>}</div>}<p className="mt-2 text-xs text-teal-700">The checked bottle is now available for sand-art crafting.</p></div>}
+        {latestMessage && <div role="status" aria-live="polite" className="mt-4 rounded-xl bg-white p-4 text-left shadow-inner ring-1 ring-amber-200"><p className="text-xs font-bold uppercase tracking-wide text-amber-700">Message Inside</p><p className="mt-2 font-serif text-lg leading-relaxed text-slate-800">“{latestMessage.text}”</p>{latestBonus && <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-center ring-1 ring-emerald-200"><p className="font-bold text-emerald-900">Bonus find: {latestBonus.name}</p>{latestBonus.isEmoji ? <span aria-hidden="true" className="mt-2 block text-4xl">{latestBonus.icon}</span> : <div className="relative mx-auto mt-3 h-80 w-full max-w-48 overflow-hidden rounded-xl bg-amber-50 shadow-md ring-1 ring-amber-300"><Image src={latestBonus.icon} alt={latestBonus.artDescription || latestBonus.name} fill unoptimized sizes="192px" className="object-contain" /></div>}</div>}<p className="mt-2 text-xs text-teal-700">The empty bottle is now available to reuse.</p></div>}
         {journalMessages.length > 0 && <details className="mt-4 rounded-xl bg-white/75 p-3 ring-1 ring-cyan-200"><summary className="cursor-pointer font-bold text-teal-900">Bottle Message Journal ({journalMessages.length}/{FOUND_BOTTLE_MESSAGES.length})</summary><ol className="mt-3 space-y-3 pl-5 text-sm text-slate-700">{journalMessages.map((message) => <li key={message.id}>{message.text}</li>)}</ol></details>}
       </section>
 </div>}
@@ -106,8 +121,8 @@ export default function BottleQuests() {
       </section>
 </div>}
         {stationPanel === "original" && <div className="space-y-3"><h2 className="font-serif text-xl font-bold text-amber-950">Original Bottle Quests</h2>      {QUESTS.filter(isVisible).map((q) => { const done = state.questProgress[q.id]; const ready = isReady(q); const isOpen = openId === q.id; return <div key={q.id} className="rounded-2xl bg-white/90 shadow-md ring-1 ring-amber-200 overflow-hidden">
-        <button type="button" className="w-full text-left p-4 flex items-center justify-between" onClick={() => { setOpenId(isOpen ? null : q.id); if (!isOpen) playBottleSequence(); }}><div><div className="font-semibold text-amber-900">{q.title}</div><div className="text-xs text-amber-600">{done ? "Completed ✓" : `From: ${q.from}`}</div></div><span className="text-xl">{done ? "📜" : "🍾"}</span></button>
-        {isOpen && <div className="px-4 pb-4 border-t border-amber-100 pt-3"><p className="text-sm italic text-amber-800 mb-3">"{q.letter}"</p><div className="flex flex-wrap gap-2 mb-3">
+        <button type="button" className="w-full text-left p-4 flex items-center justify-between" onClick={() => { setOpenId(isOpen ? null : q.id); if (!isOpen) openOriginalBottle(); }}><div><div className="font-semibold text-amber-900">{q.title}</div><div className="text-xs text-amber-600">{done ? "Completed ✓" : `From: ${q.from}`}</div></div><span className="text-xl">{done ? "📜" : "🍾"}</span></button>
+        {isOpen && <div className="px-4 pb-4 border-t border-amber-100 pt-3"><p className="text-sm italic text-amber-800 mb-3">"{q.letter}"</p>{!state.inventory[SEASHELL_PEN] && <p className="mb-3 text-sm font-semibold text-teal-900">Messages from Shoreline: Look for a seashell pen near the beach tide line.</p>}<div className="flex flex-wrap gap-2 mb-3">
           {q.requires.map((r) => { const def = ITEMS[r.itemId]; const have = state.inventory[r.itemId] || 0; const ok = have >= r.count; return <div key={r.itemId} className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ring-1 ${ok ? "ring-emerald-300 bg-emerald-50 text-emerald-800" : "ring-red-200 bg-red-50 text-red-700"}`}>{def.isEmoji ? <span>{def.icon}</span> : <Image src={def.icon} alt={def.name} width={16} height={16} unoptimized />}<span>{def.name} {have}/{r.count}</span></div>; })}
           {q.id === "libbytraprepair" && <div className="w-full rounded-xl bg-cyan-50 px-3 py-2 text-xs font-semibold text-teal-900 ring-1 ring-cyan-200">🌊 This bottle washed in after a storm. Take the repair materials to Libby.</div>}
           {q.id === "cadence-ducky" && <div className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ring-1 ${duckyRescued ? "ring-emerald-300 bg-emerald-50 text-emerald-800" : "ring-red-200 bg-red-50 text-red-700"}`}>{duckyRescued ? "🐤 Ducky rescued from the Sandbars ✓" : "🛟 Take the raft to the Sandbars and find Ducky"}</div>}
