@@ -10,6 +10,7 @@ import { checkedThisShorelineDay, shorelineDayKey } from "@/lib/shoreline-day";
 import { useShorelineDay } from "./useShorelineDay";
 import { nextTrapReleaseMilestone, TRAP_DESTINATIONS, type TrapCreature } from "@/lib/coveLobsterTrap";
 import ShellMatch from "./ShellMatch";
+import HermitCrabShellMatch from "./HermitCrabShellMatch";
 import { BarnabyCoveVisit } from "./BarnabyMuseum";
 
 interface Spot {
@@ -291,6 +292,8 @@ export default function CoveScene() {
   const chestButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [shellMatchOpen, setShellMatchOpen] = useState(false);
+  const [hermitMatchOpen, setHermitMatchOpen] = useState(false);
+  const hermitCrabButtonRef = useRef<HTMLButtonElement>(null);
   const [nighttime, setNighttime] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [lowTideSearches, setLowTideSearches] = useState(0);
@@ -411,7 +414,7 @@ export default function CoveScene() {
           alt={nighttime ? "Moonlit Hidden Cove with rocky pools and a sheltered sandy shore" : "Sunlit Hidden Cove with rocky pools and a sheltered sandy shore"}
           fill unoptimized priority className="object-fill"
         />
-        {releasedAnimals.includes("Hermit crab") && <button type="button" onClick={() => setAnnouncement("A hermit crab you rescued from the lobster trap is resting safely among the Cove rocks.")} aria-label="Visit rescued hermit crab among the Cove rocks" className="absolute left-[63%] top-[65%] z-10 h-[12%] w-[18%] focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300"><Image src="/images/Cove/Hermit_Crab.png" alt="" fill unoptimized className="object-contain" /></button>}
+        {releasedAnimals.includes("Hermit crab") && <button type="button" ref={hermitCrabButtonRef} onClick={() => setHermitMatchOpen(true)} aria-label="Help the rescued hermit crab find a shell" aria-haspopup="dialog" className="absolute left-[63%] top-[65%] z-10 h-[12%] w-[18%] focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300"><Image src="/images/Cove/Hermit_Crab.png" alt="" fill unoptimized className="object-contain" /></button>}
         <button type="button" ref={dockButtonRef} aria-label="Visit Cove Dock for the Island Retreat, wildlife photography, and salvage voyages" aria-expanded={dockOpen} onClick={() => { setDockOpen(true); setShowChest(false); }}
           className="absolute left-[3%] top-[38%] w-[37%] h-[23%] focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
           <Image src={coveImage("Cove-dock-rowboat.PNG")} alt="" fill unoptimized className="object-contain" />
@@ -495,6 +498,10 @@ export default function CoveScene() {
         </div>
       )}
       {shellMatchOpen && <ShellMatch onClose={closeShellMatch} />}
+      {hermitMatchOpen && <HermitCrabShellMatch onClose={() => {
+        setHermitMatchOpen(false);
+        hermitCrabButtonRef.current?.focus();
+      }} />}
     </div>
   );
 }
