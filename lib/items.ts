@@ -1025,6 +1025,7 @@ export const ITEMS: Record<string, ItemDef> = {
   "salvage-spyglass": { id: "salvage-spyglass", name: "Captain's Spyglass", category: "special", icon: "🔭", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "salvage-ship-lantern": { id: "salvage-ship-lantern", name: "Cabin Oil Lantern", category: "special", icon: "🏮", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "salvage-dolphin-carving": { id: "salvage-dolphin-carving", name: "Carved Dolphin Figure", category: "special", icon: "🐬", isEmoji: true, rarity: "rare", sfx: "questComplete" },
+  "salvage-ships-bell": { id: "salvage-ships-bell", name: "Ship’s Bell", category: "special", icon: "🔔", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "salvage-silver-spoon": { id: "salvage-silver-spoon", name: "Engraved Silver Spoon", category: "special", icon: "🥄", isEmoji: true, rarity: "rare", sfx: "questComplete" },
 };
 

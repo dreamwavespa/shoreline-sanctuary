@@ -33,16 +33,24 @@ const MUSEUM_FINDS: MuseumFind[] = [
   { itemId: "salvage-ship-lantern", name: "Cabin Oil Lantern", icon: "🏮", description: "A small copper lantern with one unbroken glass pane." },
   { itemId: "salvage-dolphin-carving", name: "Carved Dolphin Figure", icon: "🐬", description: "A cheerful wooden dolphin once fixed to a cabin shelf." },
   { itemId: "salvage-silver-spoon", name: "Engraved Silver Spoon", icon: "🥄", description: "A dining spoon engraved with a tiny anchor." },
+  { itemId: "salvage-ships-bell", name: "Ship’s Bell", icon: "🔔", description: "A bronze cabin bell mottled with green patina, with its clapper still in place." },
   { itemId: "ribbon", name: "Sea-Silk Ribbon", icon: "🎀", description: "A preserved length of shimmering silk ribbon from the ship’s old cargo." },
   { itemId: "locket", name: "Antique Locket", icon: "📿", description: "A salt-worn locket recovered from a small drawer in the captain’s quarters." },
   { itemId: "tarnished-compass", name: "Tarnished Compass", icon: "🧭", description: "A weathered brass compass waiting for Kaiana’s careful restoration." },
 ];
 
-const SALVAGE_ARTWORK: Record<string, { file: string; frames: number }> = {
-  "salvage-spyglass": { file: "captains-spyglass.webp", frames: 2 },
-  "salvage-ship-lantern": { file: "cabin-oil-lantern.webp", frames: 3 },
-  "salvage-dolphin-carving": { file: "carved-dolphin-figure.webp", frames: 2 },
-  "salvage-silver-spoon": { file: "engraved-silver-spoon.webp", frames: 2 },
+const SHIPWRECK_ATLAS = "shipwreck-finds.webp";
+const SALVAGE_ARTWORK: Record<string, { file: string; columns: number; rows?: number; position?: string }> = {
+  "salvage-brass-key": { file: SHIPWRECK_ATLAS, columns: 3, rows: 2, position: "left top" },
+  ribbon: { file: SHIPWRECK_ATLAS, columns: 3, rows: 2, position: "center top" },
+  "salvage-porcelain-cup": { file: SHIPWRECK_ATLAS, columns: 3, rows: 2, position: "right top" },
+  "tarnished-compass": { file: SHIPWRECK_ATLAS, columns: 3, rows: 2, position: "left bottom" },
+  locket: { file: SHIPWRECK_ATLAS, columns: 3, rows: 2, position: "center bottom" },
+  "salvage-ships-bell": { file: SHIPWRECK_ATLAS, columns: 3, rows: 2, position: "right bottom" },
+  "salvage-spyglass": { file: "captains-spyglass.webp", columns: 2 },
+  "salvage-ship-lantern": { file: "cabin-oil-lantern.webp", columns: 3 },
+  "salvage-dolphin-carving": { file: "carved-dolphin-figure.webp", columns: 2 },
+  "salvage-silver-spoon": { file: "engraved-silver-spoon.webp", columns: 2 },
 };
 
 function SalvageIcon({ itemId, icon }: { itemId?: string; icon: string }) {
@@ -52,10 +60,11 @@ function SalvageIcon({ itemId, icon }: { itemId?: string; icon: string }) {
   return (
     <span
       aria-hidden="true"
-      className="mx-auto block h-12 w-12 bg-left bg-no-repeat"
+      className="mx-auto block h-12 w-12 bg-no-repeat"
       style={{
         backgroundImage: `url('/images/Cottage/${art.file}')`,
-        backgroundSize: `${art.frames * 100}% 100%`,
+        backgroundSize: `${art.columns * 100}% ${(art.rows ?? 1) * 100}%`,
+        backgroundPosition: art.position ?? "left center",
       }}
     />
   );
