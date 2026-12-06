@@ -31,6 +31,24 @@ const rounds: { crab: string; portrait: string; request: string; choices: Choice
     choices: [{ shell: "blue", size: "large" }, { shell: "teal", size: "large" }, { shell: "speckled", size: "large" }],
     match: 1,
   },
+  {
+    crab: "Rescued hermit crab", portrait: "/images/Cove/Hermit_Crab.png",
+    request: "Could we try a medium, striped shell with a tall spiral this time?",
+    choices: [{ shell: "blue", size: "medium" }, { shell: "teal", size: "small" }, { shell: "teal", size: "medium" }],
+    match: 2,
+  },
+  {
+    crab: "Coral hermit crab", portrait: "/images/Cove/HermitMatch/coral.webp",
+    request: "I’d like a small, speckled shell with a tall spiral. The spots remind me of the Cove rocks!",
+    choices: [{ shell: "speckled", size: "small" }, { shell: "teal", size: "small" }, { shell: "speckled", size: "medium" }],
+    match: 0,
+  },
+  {
+    crab: "Golden hermit crab", portrait: "/images/Cove/HermitMatch/gold.webp",
+    request: "I’m looking for a large, round shell with stripes.",
+    choices: [{ shell: "teal", size: "large" }, { shell: "blue", size: "large" }, { shell: "peach", size: "large" }],
+    match: 1,
+  },
 ];
 
 const shellSizes = { small: 48, medium: 62, large: 76 };
@@ -62,7 +80,7 @@ export default function HermitCrabShellMatch({ onClose }: { onClose: () => void 
   function choose(choice: Choice, index: number) {
     if (matched) return;
     if (index === round.match) {
-      announce(lastRound ? "A perfect fit! All three crabs found a new home." : "A perfect fit! The crab tucks into its shell, then peeks out and takes a few little steps.");
+      announce(lastRound ? "A perfect fit! You found a shell for every request." : "A perfect fit! The crab tucks into its shell, then peeks out and takes a few little steps.");
       setMatched(true);
       return;
     }
@@ -87,7 +105,7 @@ export default function HermitCrabShellMatch({ onClose }: { onClose: () => void 
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <Image src={round.portrait} alt="" width={100} height={100} unoptimized className="h-24 w-24 rounded-xl object-contain" />
         <div className="flex-1">
-          <h3 ref={clueRef} tabIndex={-1} className="font-bold">{round.crab}<span className="sr-only">. {round.request}</span></h3>
+          <h3 ref={clueRef} tabIndex={-1} className="font-bold">{round.crab}<span className="sr-only">. Round {roundIndex + 1} of {rounds.length}. {round.request}</span></h3>
           <p aria-hidden="true">{round.request}</p>
           <button type="button" className="min-h-11 underline" onClick={() => announce(round.request)}>Repeat request</button>
         </div>
