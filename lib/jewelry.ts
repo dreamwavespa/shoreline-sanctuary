@@ -20,6 +20,7 @@ export const JEWELRY_CHARM_IDS: readonly string[] = [
   "tide-trinket-shell",
   "lobster-charm",
   "orion-star-charm",
+  "snowflake-shell-charm",
   "moon-charm",
 ];
 

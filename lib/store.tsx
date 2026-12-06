@@ -12,6 +12,7 @@ import {
   BOTTLE_TOPICS, EMPTY_BOTTLE, SEASHELL_PEN, type BottleLetter, type BottleTopicId,
 } from "./bottleMail";
 import { ITEMS } from "./items";
+import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HANDMADE_SNOWFLAKE_STOCKING, HOT_COCOA_PLUSHY, SNOWFLAKE_SHELL_CHARM, availableSnowflakeStockings, recordLighthouseStocking, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
 import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
@@ -571,6 +572,8 @@ interface Ctx {
   shareRetreatPicnic: () => { postcard: true } | { treatId: string } | null;
   sendRetreatPostcard: (id: RetreatPostcardId, recipient: PostcardRecipient) => boolean;
   saveCrystalBowl: (bowl: CrystalBowl) => boolean;
+  lighthouseStockingAction: (action: "leave" | "collect") => boolean;
+  christmasStockingAction: (action: "hang" | "open") => boolean;
   craft: (recipeId: string, cost: { itemId: string; count: number }[]) => boolean;
   cook: (cost: { itemId: string; count: number }[], outputItemId: string, outputCount?: number) => boolean;
   giveCadenceBlocks: (itemId: string) => boolean;
@@ -1520,7 +1523,60 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  const lighthouseStockingAction = (action: "leave" | "collect") => {
+    const today = shorelineDayKey();
+    const change = (previous: GameState): GameState | null => {
+      const crafted = recordLighthouseStocking(previous.crafted, action, today);
+      if (!crafted) return null;
+      const { inventory } = previous;
+      if (action === "leave") {
+        const owned = inventory[HANDMADE_SNOWFLAKE_STOCKING] || 0;
+        if (availableSnowflakeStockings(owned) < 1) return null;
+        return { ...previous, crafted, inventory: { ...inventory, [HANDMADE_SNOWFLAKE_STOCKING]: owned - 1 } };
+      }
+      return {
+        ...previous,
+        crafted,
+        inventory: { ...inventory, [SNOWFLAKE_SHELL_CHARM]: (inventory[SNOWFLAKE_SHELL_CHARM] || 0) + 1 },
+        notebookDiscovered: { ...previous.notebookDiscovered, [SNOWFLAKE_SHELL_CHARM]: true },
+      };
+    };
+    if (!change(stateRef.current)) return false;
+    setState(previous => change(previous) ?? previous);
+    play(action === "leave" ? "craftSuccess" : "sparkle");
+    return true;
+  };
+
+  const christmasStockingAction = (action: "hang" | "open") => {
+    const now = new Date();
+    const current = stateRef.current;
+    if (!stockingChange(current, action, now)) return false;
+
+    setState(previous => stockingChange(previous, action, now) ?? previous);
+    play(action === "open" ? "sparkle" : "craftSuccess");
+    return true;
+  };
+
+  const stockingChange = (previous: GameState, action: "hang" | "open", now: Date): GameState | null => {
+    const status = christmasStockingStatus(previous.crafted, now);
+    if (!(previous.inventory[CHRISTMAS_STOCKING] > 0)) return null;
+    if (action === "hang") {
+      return status.canHang ? { ...previous, crafted: hangChristmasStocking(previous.crafted, status.year) } : null;
+    }
+    if (!status.canOpen || status.hungYear === null) return null;
+
+    const inventory = { ...previous.inventory };
+    const notebookDiscovered = { ...previous.notebookDiscovered };
+    for (const { itemId, count } of CHRISTMAS_STOCKING_REWARDS) {
+      inventory[itemId] = (inventory[itemId] || 0) + count;
+      notebookDiscovered[itemId] = true;
+    }
+    return { ...previous, inventory, notebookDiscovered, crafted: openChristmasStocking(previous.crafted, status.hungYear) };
+  };
+
   const craft = (recipeId: string, cost: { itemId: string; count: number }[]) => {
+    if (recipeId === CHRISTMAS_STOCKING && !christmasStockingStatus(stateRef.current.crafted).december) return false;
+    if (recipeId === HOT_COCOA_PLUSHY && !stockingPatternsUnlocked(stateRef.current.crafted)) return false;
     if (!hasEnough(cost)) return false;
     setState((s) => {
       const inv = deductCost({ ...s.inventory }, cost);
@@ -1567,6 +1623,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   };
 
   const cook = (cost: { itemId: string; count: number }[], outputItemId: string, outputCount = 1) => {
+    if (isStockingRecipe(outputItemId) && !stockingPatternsUnlocked(stateRef.current.crafted)) return false;
     if (outputItemId === "food-golden-island-pumpkin-pie") {
       const pumpkins = ["white-pumpkin", "yellow-pumpkin", "green-pumpkin", "blue-pumpkin", "carnelian-crystal-pumpkin"];
       if (!pumpkins.every(id => stateRef.current.notebookDiscovered[id] || (stateRef.current.inventory[id] || 0) > 0)) {
@@ -3539,6 +3596,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       sendRetreatPostcard,
       saveCrystalBowl,
       craft,
+      christmasStockingAction,
+      lighthouseStockingAction,
       cook,
       feedCadenceFood,
       useCadenceBubbleBath: () => useInventoryServing("cadence-rose-milk-bubble-bath"),

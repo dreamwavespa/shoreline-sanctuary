@@ -6,6 +6,7 @@ import { useGame } from "@/lib/store";
 import { blockUnlocks } from "@/lib/cadence-block-unlocks";
 import { ITEMS } from "@/lib/items";
 import { SCENES } from "@/lib/media";
+import { isStockingRecipe, stockingPatternsUnlocked } from "@/lib/christmas-stocking";
 import { KITCHEN_RECIPES, JEWELRY_RECIPES, DECOR_RECIPES, RAFT_RECIPE, SAND_ART_RECIPES } from "@/lib/recipes";
 import Notebook from "./Notebook";
 import WindChimeWorkshop from "./WindChimeWorkshop";
@@ -577,6 +578,8 @@ function KitchenRefrigerator({ onClose }: { onClose: () => void }) {
 // Recipe-card artwork uses the filenames already committed to public/.
 // Cooking costs and progress remain defined by KITCHEN_RECIPES.
 const KITCHEN_RECIPE_CARD_IMAGES: Record<string, string> = {
+  "winter-spice-drink": "/images/Christmas/Recipes/Winter-Spice-Drink.webp",
+  "fluffy-snowball-cookies": "/images/Christmas/Recipes/Fluffy-Snowball-Cookies.webp",
   "classic-vanilla-ice-cream": "/images/Recipe-classic-vanilla-ice-cream.PNG",
   "orange-float": "/images/Recipe-orange-float.PNG",
   "fresh-orange-juice": "/images/Recipe-fresh-orange-juice.PNG",
@@ -646,7 +649,11 @@ function ShorelineCookbook() {
   const chilledUnlocked = ["chocolate-seashell-mocha", "vanilla-cream-coffee", "toasted-marshmallow-coffee", "black-iced-coffee"].every(id => state.notebookDiscovered[`recipe:${id}`]);
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const availableRecipes = KITCHEN_RECIPES.filter(recipe => recipe.station !== "Chilled Drinks" || chilledUnlocked || ["orange-float", "fresh-orange-juice"].includes(recipe.id));
+  const stockingUnlocked = stockingPatternsUnlocked(state.crafted);
+  const availableRecipes = KITCHEN_RECIPES.filter(recipe =>
+    (!isStockingRecipe(recipe.outputItemId) || stockingUnlocked) &&
+    (recipe.station !== "Chilled Drinks" || chilledUnlocked || ["orange-float", "fresh-orange-juice"].includes(recipe.id))
+  );
   const selectedRecipe = availableRecipes.find(recipe => recipe.id === selectedRecipeId);
   const categories = COOKBOOK_CATEGORIES.map(category => ({
     ...category,
@@ -762,7 +769,11 @@ function CookCard({ recipe }: { recipe: (typeof KITCHEN_RECIPES)[number] }) {
 
       {KITCHEN_RECIPE_CARD_IMAGES[recipe.id] && (
         <div className="relative mt-4 mx-auto w-full max-w-sm overflow-hidden rounded-xl ring-1 ring-amber-200">
-          <Image src={KITCHEN_RECIPE_CARD_IMAGES[recipe.id]} alt={`Illustrated recipe card for ${recipe.name}; ingredients and quantities are listed accessibly below`} width={1024} height={1536} unoptimized className="h-auto w-full" />
+          <Image src={KITCHEN_RECIPE_CARD_IMAGES[recipe.id]} alt={recipe.id === "fluffy-snowball-cookies"
+            ? "Fluffy white snowball cookies on a blue plate, with one split open to show its marshmallow center. Ingredients are listed below."
+            : recipe.id === "winter-spice-drink"
+              ? "A creamy winter spice drink in a teal mug with a cinnamon stick. Ingredients are listed below."
+              : `Illustrated recipe card for ${recipe.name}; ingredients and quantities are listed accessibly below`} width={1024} height={1536} unoptimized className="h-auto w-full" />
         </div>
       )}
       <FoodVisual recipeId={recipe.id} />
