@@ -29,6 +29,28 @@ const COTTAGE_MOSAICS = [
   { itemId: "mosaic-seaglass-flower", name: "Sea Glass Flower", icon: "🌸" },
 ];
 
+const LANTERN_RESTORATION_STEPS = [
+  { action: "Clean the glass and copper", result: "The salt is gone. One glass pane still has a crack." },
+  { action: "Fit a new glass pane", result: "The new pane fits snugly. The lantern needs a fresh wick." },
+  { action: "Replace the wick", result: "The new wick is in place. The lantern is ready to light." },
+  { action: "Light the restored lantern", result: "The lantern is lit. Kaiana has placed it in the antiques cabinet." },
+];
+
+function CabinLanternArtwork({ state }: { state: "salvaged" | "unlit" | "lit" }) {
+  const position = { salvaged: "left center", unlit: "center", lit: "right center" };
+  return (
+    <div
+      aria-hidden="true"
+      className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
+      style={{
+        backgroundImage: "url('/images/Cottage/cabin-oil-lantern.webp')",
+        backgroundSize: "300% 100%",
+        backgroundPosition: position[state],
+      }}
+    />
+  );
+}
+
 export default function Cottage({ openNursery = false, onGoToKitchen }: { openNursery?: boolean; onGoToKitchen?: () => void }) {
   const { state, setMusicOverride, collectItem, play } = useGame();
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -60,6 +82,24 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
   const [mosaicOpen, setMosaicOpen] = useState(false);
   const [lanternLit, setLanternLit] = useState(false);
   const [lanternStatus, setLanternStatus] = useState("");
+  const [lanternStep, setLanternStep] = useState(0);
+  const [restorationStatus, setRestorationStatus] = useState("");
+  const [restorationStarted, setRestorationStarted] = useState(false);
+
+  const lanternStepDetails = LANTERN_RESTORATION_STEPS[lanternStep];
+
+  function lightCabinLantern(announceInCabinet = true) {
+    play("cabinLanternMatch", 0.65);
+    setLanternLit(true);
+    setLanternStatus(announceInCabinet ? "The lantern is lit." : "");
+  }
+
+  function restoreCabinLantern() {
+    if (!lanternStepDetails) return;
+    if (lanternStep === LANTERN_RESTORATION_STEPS.length - 1) lightCabinLantern(false);
+    setRestorationStatus(lanternStepDetails.result);
+    setLanternStep(lanternStep + 1);
+  }
   const [gardenOpen, setGardenOpen] = useState(false);
   const [cadenceOpen, setCadenceOpen] = useState(openNursery);
   const [marellaDiscoveries, setMarellaDiscoveries] = useState<string[]>([]);
@@ -216,24 +256,42 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
         {roomPanel === "activity" && room.id === "restoration-studio" && (state.inventory["kaiana-antique-crystal-curio-case"] || 0) > 0 && <section aria-labelledby="kaiana-curio-heading" className="rounded-2xl bg-gradient-to-br from-amber-50 to-stone-100 p-4 shadow-md ring-2 ring-amber-400"><p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Explorer's Notebook Reward</p><h2 id="kaiana-curio-heading" className="mt-1 font-serif text-lg font-bold text-stone-900">🗄️ Kaiana’s Antique Crystal Curio Case</h2><Image src="/images/Kaiana’s-case.PNG" alt="Kaiana’s Antique Crystal Curio Case, a restored driftwood and brass glass cabinet displaying crystals and restored seaside relics" width={1024} height={1024} unoptimized className="mt-3 w-full rounded-xl object-cover shadow" /><p className="mt-3 text-sm text-stone-700">The restored driftwood-and-brass cabinet now stands in Kaiana’s studio, its glass shelves displaying treasures from your Gems & Restorations discoveries.</p><p className="mt-2 text-xs font-semibold text-amber-900">Unlocked by completing Gems & Restorations 9/9.</p></section>}
 
         {roomPanel === "activity" && room.id === "restoration-studio" && (
+          <section aria-labelledby="kaiana-restoration-heading" className="rounded-2xl bg-amber-50 p-4 text-stone-900 shadow-md">
+            <h2 id="kaiana-restoration-heading" className="font-serif text-lg font-bold">Kaiana’s Antique Restoration Studio</h2>
+            <h3 className="mt-2 font-semibold">Restore a Cabin Oil Lantern</h3>
+            <p className="mt-1 text-sm">
+              {(state.inventory["salvage-ship-lantern"] || 0) > 0
+                ? "Bring your shipwreck lantern to the workbench."
+                : "Kaiana has a salt-worn practice lantern waiting on the workbench."}
+            </p>
+            {restorationStarted && (
+              <CabinLanternArtwork state={lanternStep < 3 ? "salvaged" : lanternLit && !lanternStepDetails ? "lit" : "unlit"} />
+            )}
+            <button
+              type="button"
+              aria-disabled={!lanternStepDetails}
+              onClick={restorationStarted ? restoreCabinLantern : () => setRestorationStarted(true)}
+              className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500 aria-disabled:opacity-70"
+            >
+              {restorationStarted ? (lanternStepDetails?.action ?? "Lantern restored") : "Start lantern restoration"}
+            </button>
+            <p role="status" className="mt-2 text-sm">{restorationStatus}</p>
+          </section>
+        )}
+        {roomPanel === "activity" && room.id === "restoration-studio" && (
           <section aria-labelledby="kaiana-antiques-heading" className="rounded-2xl bg-amber-50 p-4 text-stone-900 shadow-md">
             <h2 id="kaiana-antiques-heading" className="font-serif text-lg font-bold">Kaiana’s Antiques Cabinet</h2>
             <h3 className="mt-2 font-semibold">Cabin Oil Lantern</h3>
-            <div
-              aria-hidden="true"
-              className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
-              style={{
-                backgroundImage: "url('/images/Cottage/cabin-oil-lantern.webp')",
-                backgroundSize: "300% 100%",
-                backgroundPosition: lanternLit ? "right center" : "center",
-              }}
-            />
+            <CabinLanternArtwork state={lanternLit ? "lit" : "unlit"} />
             <button
               type="button"
               onClick={() => {
-                if (!lanternLit) play("cabinLanternMatch", 0.65);
-                setLanternLit(!lanternLit);
-                setLanternStatus(lanternLit ? "The lantern is out." : "The lantern is lit.");
+                if (lanternLit) {
+                  setLanternLit(false);
+                  setLanternStatus("The lantern is out.");
+                } else {
+                  lightCabinLantern();
+                }
               }}
               className="min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500"
             >
