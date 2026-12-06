@@ -65,17 +65,37 @@ const SALVAGE_RESTORATION_PROJECTS = [
       { action: "Wax the wood and buff it", result: "The wood warms to a honey color and the carved grain is clear." },
     ],
   },
+  {
+    id: "salvage-ships-bell",
+    name: "Ship’s Bell",
+    artwork: "restored-ships-bell.webp",
+    steps: [
+      { action: "Brush away the salt and grit", result: "The loose grit falls away. The clapper is still stiff." },
+      { action: "Free the clapper and polish the bronze", result: "The clapper swings freely, and a tiny anchor shows through the polished bronze." },
+      { action: "Ring the restored bell", result: "The ship’s bell rings. You can ring it again in the antiques cabinet." },
+    ],
+  },
 ];
 
 function SalvageArtwork({ file, restored }: { file: string; restored: boolean }) {
+  const isBell = file === "restored-ships-bell.webp";
+  let image = file;
+  let size = "200% 100%";
+  let position = restored ? "right center" : "left center";
+  if (isBell) {
+    image = restored ? file : "shipwreck-finds.webp";
+    size = restored ? "100% 100%" : "300% 200%";
+    position = restored ? "center" : "right bottom";
+  }
+
   return (
     <div
       aria-hidden="true"
       className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
       style={{
-        backgroundImage: `url('/images/Cottage/${file}')`,
-        backgroundSize: "200% 100%",
-        backgroundPosition: restored ? "right center" : "left center",
+        backgroundImage: `url('/images/Cottage/${image}')`,
+        backgroundSize: size,
+        backgroundPosition: position,
       }}
     />
   );
@@ -133,6 +153,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
 
   const [salvageProgress, setSalvageProgress] = useState<Record<string, number>>({});
   const [spyglassOpen, setSpyglassOpen] = useState(false);
+  const [bellRingCount, setBellRingCount] = useState(0);
   const restoredSalvage = SALVAGE_RESTORATION_PROJECTS.filter(
     (project) => salvageProgress[project.id] === project.steps.length,
   );
@@ -345,8 +366,9 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
                     aria-disabled={completed}
                     onClick={() => {
                       if (completed) return;
-                      if (project.id === "salvage-spyglass" && progress === project.steps.length - 1) {
-                        recordBottleDiscovery("bottleSpyglassRestored");
+                      if (progress === project.steps.length - 1) {
+                        if (project.id === "salvage-spyglass") recordBottleDiscovery("bottleSpyglassRestored");
+                        if (project.id === "salvage-ships-bell") play("shipsBellRing", 0.55);
                       }
                       setSalvageProgress((current) => ({
                         ...current,
@@ -390,6 +412,23 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
                 <h3 className="font-semibold">{project.name}</h3>
                 <SalvageArtwork file={project.artwork} restored />
                 <p className="text-sm">{project.steps[project.steps.length - 1].result}</p>
+                {project.id === "salvage-ships-bell" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        play("shipsBellRing", 0.55);
+                        setBellRingCount((count) => count + 1);
+                      }}
+                      className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500"
+                    >
+                      Ring ship’s bell
+                    </button>
+                    <span role="status" className="sr-only">
+                      {bellRingCount > 0 && `The ship’s bell rings. Ring ${bellRingCount}.`}
+                    </span>
+                  </>
+                )}
                 {project.id === "salvage-spyglass" && (
                   <>
                     <button
