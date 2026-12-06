@@ -36,6 +36,51 @@ const LANTERN_RESTORATION_STEPS = [
   { action: "Light the restored lantern", result: "The lantern is lit. Kaiana has placed it in the antiques cabinet." },
 ];
 
+const SALVAGE_RESTORATION_PROJECTS = [
+  {
+    id: "salvage-spyglass",
+    name: "Captain’s Spyglass",
+    artwork: "captains-spyglass.webp",
+    steps: [
+      { action: "Clean the lens and brass", result: "The salt lifts away, revealing a crack across the front lens." },
+      { action: "Fit a clear replacement lens", result: "The new glass is clear. The brass tubes are ready to adjust." },
+      { action: "Bring the spyglass into focus", result: "The image snaps into focus. The spyglass is ready to use from the cabinet." },
+    ],
+  },
+  {
+    id: "salvage-silver-spoon",
+    name: "Engraved Silver Spoon",
+    artwork: "engraved-silver-spoon.webp",
+    steps: [
+      { action: "Wash away the grit", result: "The grit is gone. Dark tarnish still covers the silver." },
+      { action: "Polish the silver and handle", result: "The silver shines again, and a tiny anchor stands out on the handle." },
+    ],
+  },
+  {
+    id: "salvage-dolphin-carving",
+    name: "Carved Dolphin Figure",
+    artwork: "carved-dolphin-figure.webp",
+    steps: [
+      { action: "Brush sand out of the carving", result: "The brush frees sand from the fins and the grooves in the base." },
+      { action: "Wax the wood and buff it", result: "The wood warms to a honey color and the carved grain is clear." },
+    ],
+  },
+];
+
+function SalvageArtwork({ file, restored }: { file: string; restored: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="mx-auto my-3 aspect-square w-full max-w-56 bg-no-repeat"
+      style={{
+        backgroundImage: `url('/images/Cottage/${file}')`,
+        backgroundSize: "200% 100%",
+        backgroundPosition: restored ? "right center" : "left center",
+      }}
+    />
+  );
+}
+
 function CabinLanternArtwork({ state }: { state: "salvaged" | "unlit" | "lit" }) {
   const position = { salvaged: "left center", unlit: "center", lit: "right center" };
   return (
@@ -85,6 +130,12 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
   const [lanternStep, setLanternStep] = useState(0);
   const [restorationStatus, setRestorationStatus] = useState("");
   const [restorationStarted, setRestorationStarted] = useState(false);
+
+  const [salvageProgress, setSalvageProgress] = useState<Record<string, number>>({});
+  const [spyglassOpen, setSpyglassOpen] = useState(false);
+  const restoredSalvage = SALVAGE_RESTORATION_PROJECTS.filter(
+    (project) => salvageProgress[project.id] === project.steps.length,
+  );
 
   const lanternStepDetails = LANTERN_RESTORATION_STEPS[lanternStep];
 
@@ -276,6 +327,39 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
               {restorationStarted ? (lanternStepDetails?.action ?? "Lantern restored") : "Start lantern restoration"}
             </button>
             <p role="status" className="mt-2 text-sm">{restorationStatus}</p>
+            {SALVAGE_RESTORATION_PROJECTS.map((project) => {
+              const progress = salvageProgress[project.id];
+              const started = progress !== undefined;
+              const completed = progress === project.steps.length;
+              const step = project.steps[progress ?? 0];
+              const previousStep = started ? project.steps[progress - 1] : undefined;
+              return (
+                <div key={project.id} className="mt-5 border-t border-amber-200 pt-4">
+                  <h3 className="font-semibold">{project.name}</h3>
+                  <p className="mt-1 text-sm">
+                    {state.inventory[project.id] > 0 ? "From your shipwreck salvage." : "Practice piece from Kaiana’s workbench."}
+                  </p>
+                  {started && <SalvageArtwork file={project.artwork} restored={completed} />}
+                  <button
+                    type="button"
+                    aria-disabled={completed}
+                    onClick={() => {
+                      if (completed) return;
+                      setSalvageProgress((current) => ({
+                        ...current,
+                        [project.id]: Math.min((current[project.id] ?? -1) + 1, project.steps.length),
+                      }));
+                    }}
+                    className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500 aria-disabled:opacity-70"
+                  >
+                    {completed ? `${project.name} restored` : started ? step.action : `Restore ${project.name}`}
+                  </button>
+                  <p role="status" className="mt-2 text-sm">
+                    {previousStep?.result}
+                  </p>
+                </div>
+              );
+            })}
           </section>
         )}
         {roomPanel === "activity" && room.id === "restoration-studio" && (
@@ -298,6 +382,36 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
               {lanternLit ? "Put out lantern" : "Light lantern"}
             </button>
             <p role="status" className="mt-2 min-h-5 text-sm">{lanternStatus}</p>
+            {restoredSalvage.map((project) => (
+              <div key={project.id} className="mt-4 border-t border-amber-200 pt-4">
+                <h3 className="font-semibold">{project.name}</h3>
+                <SalvageArtwork file={project.artwork} restored />
+                <p className="text-sm">{project.steps[project.steps.length - 1].result}</p>
+                {project.id === "salvage-spyglass" && (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={spyglassOpen}
+                      aria-controls="kaiana-spyglass-view"
+                      onClick={() => setSpyglassOpen((open) => !open)}
+                      className="mt-3 min-h-11 w-full rounded-xl bg-amber-900 px-4 py-2 font-bold text-white focus-visible:ring-2 focus-visible:ring-amber-500"
+                    >
+                      {spyglassOpen ? "Lower spyglass" : "Look through spyglass"}
+                    </button>
+                    <div id="kaiana-spyglass-view" hidden={!spyglassOpen} className="mt-3">
+                      <Image
+                        src="/images/Paintings/sunset-shoreline-lighthouse.png"
+                        alt=""
+                        width={512}
+                        height={512}
+                        className="mx-auto aspect-square w-full max-w-56 rounded-full border-4 border-amber-900 object-cover"
+                      />
+                      <p className="mt-2 text-sm">Through the clear lens, the distant lighthouse comes into view against the sunset.</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
           </section>
         )}
         {roomPanel === "activity" && room.id === "restoration-studio" && <section aria-labelledby="mosaic-game-heading" className="rounded-2xl bg-gradient-to-br from-violet-50 to-cyan-100 p-4 shadow-md ring-1 ring-violet-200"><p className="text-[11px] font-semibold uppercase tracking-wide text-violet-800">Kaiana's Mini-Game</p><h2 id="mosaic-game-heading" className="mt-1 font-serif text-lg font-bold text-indigo-950">🎨 Kaiana's Mosaic Studio</h2><p className="mt-1 text-sm text-indigo-800">Fit oddly shaped sea glass into three mosaic designs. Finished pieces become framed cottage decorations.</p><button ref={mosaicButtonRef} type="button" onClick={() => setMosaicOpen(true)} className="mt-3 w-full rounded-xl bg-violet-700 py-3 font-bold text-white shadow active:bg-violet-800">Open Mosaic Studio</button></section>}
