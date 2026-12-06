@@ -6,8 +6,64 @@ import { ITEMS } from "@/lib/items";
 import Image from "next/image";
 import GlazedPotteryImage from "./GlazedPotteryImage";
 
-type FinishedPottery = { piece: string; glaze: string; itemId: string; collectedAt: number };
-type Job = { id: string; piece: string; clay: "coastal" | "porcelain"; stage: "drying" | "ready-glaze" | "firing" | "ready"; readyAt: number; glaze?: string };
+const TEXTURES = {
+  sponge: "Sponge dabs",
+  stamp: "Scallop shell stamp",
+  coil: "Raised clay coil",
+};
+const PLACEMENTS = { rim: "Rim", base: "Base", spiral: "Spiral" };
+type Decoration = {
+  texture?: keyof typeof TEXTURES;
+  material?: string;
+  placement?: keyof typeof PLACEMENTS;
+};
+
+const INLAY_MATERIALS = Object.values(ITEMS).filter(item =>
+  (item.category === "pearl" && /pearl/i.test(item.name)) ||
+  (item.category === "glass" && /sea glass/i.test(item.name)) ||
+  (item.category === "shell" && /shell/i.test(item.name))
+);
+const inlayCount = (decoration?: Decoration) =>
+  decoration?.material && ITEMS[decoration.material]?.rarity === "rare" ? 1 : 3;
+
+function describeDecoration(decoration?: Decoration) {
+  const texture = decoration?.texture && TEXTURES[decoration.texture];
+  const material = decoration?.material && ITEMS[decoration.material]?.name;
+  const placement = PLACEMENTS[decoration?.placement || "rim"];
+  return [texture, material && `${material} inlay (${placement.toLowerCase()})`].filter(Boolean).join(" and ");
+}
+
+function PotteryPreview({ src, glaze, alt, size, decoration }: {
+  src: string;
+  glaze?: string;
+  alt: string;
+  size: number;
+  decoration?: Decoration;
+}) {
+  const material = decoration?.material ? ITEMS[decoration.material] : undefined;
+  const placement = decoration?.placement || "rim";
+  const texture = decoration?.texture;
+  const points = placement === "spiral" ? [[40, 54], [49, 60], [57, 49]]
+    : placement === "base" ? [[37, 66], [50, 69], [63, 66]]
+    : [[36, 38], [50, 35], [64, 38]];
+  return <span className="relative inline-flex max-w-full">
+    <GlazedPotteryImage src={src} glaze={glaze} alt={alt} size={size} />
+    {texture && <span aria-hidden="true" className="pointer-events-none absolute inset-x-[34%] top-[45%] h-[16%] rounded-[50%]" style={{
+      background: texture === "sponge" ? "radial-gradient(circle, #593b275e 22%, transparent 35%) 0 0 / 4px 4px"
+        : texture === "stamp" ? "repeating-linear-gradient(65deg, transparent 0 3px, #593b277a 4px 5px)" : undefined,
+      borderBottom: texture === "coil" ? "3px ridge #d5aa82" : undefined,
+    }} />}
+    {material && points.slice(0, inlayCount(decoration) === 1 ? 1 : 3).map(([left, top]) =>
+      <span key={left} aria-hidden="true" className="pointer-events-none absolute flex size-[12%] -translate-x-1/2 -translate-y-1/2 items-center justify-center text-[10px]"
+        style={{ left: `${inlayCount(decoration) === 1 ? 50 : left}%`, top: `${top}%` }}>
+        {material.isEmoji ? material.icon : <Image src={material.icon} alt="" width={16} height={16} unoptimized className="size-full object-contain" />}
+      </span>
+    )}
+  </span>;
+}
+
+type FinishedPottery = { piece: string; glaze: string; itemId: string; collectedAt: number; decoration?: Decoration };
+type Job = { id: string; piece: string; clay: "coastal" | "porcelain"; stage: "drying" | "ready-glaze" | "firing" | "ready"; readyAt: number; glaze?: string; decoration?: Decoration };
 const PIECES = [
   { id: "ceramic-coffee-mug", name: "Ceramic Coffee Mug", clay: "coastal", cost: 1 },
   { id: "scalloped-dinner-plate", name: "Scalloped Dinner Plate", clay: "porcelain", cost: 1 },
@@ -156,6 +212,7 @@ export default function PotteryStudio() {
   const [now, setNow] = useState(Date.now());
   const [glazeChoice, setGlazeChoice] = useState<Record<string,string>>({});
   const [secondGlazeChoice, setSecondGlazeChoice] = useState<Record<string,string>>({});
+  const [decorations, setDecorations] = useState<Record<string, Decoration>>({});
   const [notice, setNotice] = useState("");
   const [lastKitClaim, setLastKitClaim] = useState("");
   useEffect(() => {
@@ -190,8 +247,21 @@ export default function PotteryStudio() {
     if (second && second === glaze) { setNotice("Choose two different glazes to mix."); return; }
     const ingredients = [{itemId: glaze, count: 1}, ...(second ? [{itemId: second, count: 1}] : [])];
     if (!hasEnough(ingredients)) { setNotice("Not enough glaze for the selected finish."); return; }
+    const decoration = decorations[job.id];
+    if (decoration?.texture === "stamp" && !hasEnough([{itemId: "shell-scallop", count: 1}])) {
+      setNotice("You need a Scallop Shell to use as a stamp.");
+      return;
+    }
+    if (decoration?.material) {
+      const inlay = { itemId: decoration.material, count: inlayCount(decoration) };
+      if (!hasEnough([inlay])) {
+        setNotice(`You need ${inlay.count} × ${ITEMS[inlay.itemId].name} for this inlay.`);
+        return;
+      }
+      ingredients.push(inlay);
+    }
     if (!craft("pottery-glaze-applied", ingredients)) return;
-    setJobs(prev => prev.map(j => j.id === job.id ? {...j, stage: "firing", readyAt: Date.now() + 15 * MINUTE, glaze: second ? [glaze, second].sort().join("+") : glaze} : j));
+    setJobs(prev => prev.map(j => j.id === job.id ? {...j, stage: "firing", readyAt: Date.now() + 15 * MINUTE, decoration: describeDecoration(decoration) ? decoration : undefined, glaze: second ? [glaze, second].sort().join("+") : glaze} : j));
     playPotterySound("glaze", "kiln");
     setNotice(second ? "Two glazes combined. Pottery is firing in the kiln." : "Glazed pottery is firing in the kiln.");
   };
@@ -204,7 +274,7 @@ export default function PotteryStudio() {
       : COLORED_SHAPES.includes(job.piece) && job.glaze && !job.glaze.includes("+") ? `${job.piece}--${job.glaze}` : job.piece;
     const collectibleId = ITEMS[variantId] ? variantId : job.piece;
     if (!craft(collectibleId, [])) return;
-    setFinished(prev => [...prev, { piece: job.piece, glaze: job.glaze || "clear-pottery-glaze", itemId: collectibleId, collectedAt: Date.now() }]);
+    setFinished(prev => [...prev, { piece: job.piece, glaze: job.glaze || "clear-pottery-glaze", itemId: collectibleId, decoration: job.decoration, collectedAt: Date.now() }]);
     setCompleted(prev => prev.includes(job.piece) ? prev : [...prev, job.piece]);
     setJobs(prev => prev.filter(j => j.id !== job.id));
     playPotterySound("collect");
@@ -254,8 +324,10 @@ export default function PotteryStudio() {
     setNotice("Master Potter's Glaze Kit: You received 2 portions of " + glaze.name + " glaze!");
   };
   const discoveredSpecials = new Set(finished.map(item => specialGlaze(item.glaze)?.name).filter(Boolean));
+  const finishedKey = (item: FinishedPottery) =>
+    JSON.stringify([item.piece, item.glaze, describeDecoration(item.decoration)]);
   const groupedFinished = Object.values(finished.reduce<Record<string, { item: FinishedPottery; count: number }>>((groups, item) => {
-    const key = item.piece + "::" + item.glaze;
+    const key = finishedKey(item);
     if (!groups[key]) groups[key] = { item, count: 0 };
     groups[key].count += 1;
     if (item.collectedAt > groups[key].item.collectedAt) groups[key].item = item;
@@ -263,7 +335,7 @@ export default function PotteryStudio() {
   }, {})).sort((a, b) => b.item.collectedAt - a.item.collectedAt);
   if (!hydrated) return <p>Loading pottery studio…</p>;
   return <section className="space-y-4 rounded-2xl bg-white/90 p-4 text-teal-950" aria-label="Pottery Studio">
-    <p>Shape pottery, wait for it to dry, choose a glaze, then fire it in the kiln. Timers continue while this page is closed.</p>
+    <p>Shape pottery, wait for it to dry, choose optional decorations and a glaze, then fire it in the kiln. Timers continue while this page is closed.</p>
     <TidekeeperRestoration inventory={state.inventory} crafted={state.crafted} craft={craft} />
     <p className="font-semibold">Pottery spaces: {active} of {slots} in use</p>
     <section aria-labelledby="pottery-mastery-heading" className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-3">
@@ -312,13 +384,53 @@ export default function PotteryStudio() {
       const piece = PIECES.find(p => p.id === job.piece);
       const readyGlaze = job.stage === "ready-glaze" || (job.stage === "drying" && now >= job.readyAt);
       const readyCollect = job.stage === "ready" || (job.stage === "firing" && now >= job.readyAt);
+      const decoration = readyGlaze ? decorations[job.id] : job.decoration;
+      const design = describeDecoration(decoration);
+      const firstGlaze = glazeChoice[job.id] || GLAZES[0].id;
+      const secondGlaze = coastalDone && porcelainDone ? secondGlazeChoice[job.id] : undefined;
+      const previewGlaze = readyGlaze ? (secondGlaze ? mixKey([firstGlaze, secondGlaze]) : firstGlaze) : job.glaze;
+      const updateDecoration = (change: Decoration) =>
+        setDecorations(prev => ({ ...prev, [job.id]: { ...prev[job.id], ...change } }));
       return <article key={job.id} className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-        {potteryImage(job.piece, job.glaze) && !ITEMS[job.piece]?.isEmoji && <GlazedPotteryImage src={potteryImage(job.piece, job.glaze)} glaze={job.glaze} alt={`${job.piece.replaceAll("-", " ")} with ${glazeName(job.glaze || "")} glaze`} size={88} />}
+        {potteryImage(job.piece, previewGlaze) && !ITEMS[job.piece]?.isEmoji &&
+          <PotteryPreview src={potteryImage(job.piece, previewGlaze)} glaze={previewGlaze} decoration={decoration}
+            alt={piece?.name || job.piece} size={88} />}
         <h4 className="font-bold">{piece?.name || job.piece}</h4>
         {job.glaze && <p className="text-sm">Applied glaze: {glazeName(job.glaze)}</p>}
+        {job.decoration && design && <p className="text-sm">{design}</p>}
         <p aria-live="off">{readyCollect ? "Ready to collect" : readyGlaze ? "Dry and ready for glazing" : job.stage === "drying" ? "Drying: " + duration(job.readyAt - now) : "Kiln firing: " + duration(job.readyAt - now)}</p>
          {(job.stage === "drying" || job.stage === "firing") && now < job.readyAt && <MiniHourglass readyAt={job.readyAt} label={job.stage === "drying" ? "Pottery drying" : "Kiln firing"} />}
-        {readyGlaze && <div className="mt-2 space-y-2"><label className="block text-sm font-semibold" htmlFor={"glaze-"+job.id}>Choose glaze</label>
+        {readyGlaze && <div className="mt-2 space-y-2">
+          <fieldset className="space-y-2 rounded-lg border border-amber-300 p-3">
+            <legend className="px-1 font-semibold">Texture &amp; Inlay (optional)</legend>
+            <label className="block text-sm" htmlFor={`texture-${job.id}`}>Surface texture</label>
+            <select id={`texture-${job.id}`} className="min-h-11 max-w-full rounded-lg border p-2"
+              value={decoration?.texture || ""} onChange={e => updateDecoration({ texture: (e.target.value || undefined) as Decoration["texture"] })}>
+              <option value="">Smooth surface</option>
+              {Object.entries(TEXTURES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <p className="text-xs">The scallop shell stamp requires one Scallop Shell and can be reused.</p>
+            <label className="block text-sm" htmlFor={`inlay-${job.id}`}>Inlay material</label>
+            <select id={`inlay-${job.id}`} className="min-h-11 max-w-full rounded-lg border p-2"
+              value={decoration?.material || ""} onChange={e => updateDecoration({ material: e.target.value || undefined })}>
+              <option value="">No inlay</option>
+              {INLAY_MATERIALS.filter(item => state.inventory[item.id] || item.id === decoration?.material).map(item =>
+                <option key={item.id} value={item.id}>{item.name} ({state.inventory[item.id] || 0} available)</option>
+              )}
+            </select>
+            {decoration?.material && <>
+              <label className="block text-sm" htmlFor={`placement-${job.id}`}>Inlay placement</label>
+              <select id={`placement-${job.id}`} className="min-h-11 rounded-lg border p-2"
+                value={decoration.placement || "rim"} onChange={e => updateDecoration({ placement: e.target.value as Decoration["placement"] })}>
+                {Object.entries(PLACEMENTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </>}
+            <p className="text-sm" role="status" aria-atomic="true">
+              Preview: {piece?.name || job.piece} with {glazeName(previewGlaze || GLAZES[0].id)} glaze{design ? ` and ${design}` : ""}.
+              {decoration?.material && ` Uses ${inlayCount(decoration)} × ${ITEMS[decoration.material].name} when you glaze and fire.`}
+            </p>
+          </fieldset>
+          <label className="block text-sm font-semibold" htmlFor={"glaze-"+job.id}>Choose glaze</label>
           <select id={"glaze-"+job.id} className="min-h-11 rounded-lg border p-2" value={glazeChoice[job.id] || GLAZES[0].id} onChange={e => setGlazeChoice(prev => ({...prev, [job.id]: e.target.value}))}>{GLAZES.map(g => <option key={g.id} value={g.id}>{g.name} ({state.inventory[g.id] || 0} available)</option>)}</select>
           {coastalDone && porcelainDone && <><label className="block text-sm font-semibold" htmlFor={"second-glaze-"+job.id}>Second glaze (optional — Artisan's Palette)</label><select id={"second-glaze-"+job.id} className="min-h-11 rounded-lg border p-2" value={secondGlazeChoice[job.id] || ""} onChange={e => setSecondGlazeChoice(prev => ({...prev, [job.id]: e.target.value}))}><option value="">No second glaze</option>{GLAZES.map(g => <option key={g.id} value={g.id}>{g.name} ({state.inventory[g.id] || 0} available)</option>)}</select><p className="text-xs">Mixing uses one portion of each glaze. Known specialty combinations are named when collected. Other mixes retain both color names. Mixed pieces currently use their base artwork and inventory item.</p></>}
           <button type="button" onClick={() => startFire(job)} className="ml-2 min-h-11 rounded-lg bg-teal-800 px-4 py-2 text-white">Glaze and fire</button></div>}
@@ -327,13 +439,14 @@ export default function PotteryStudio() {
     })}
     <section aria-label="Finished pottery collection" className="space-y-2">
       <h3 className="text-lg font-bold">Finished pottery collection</h3>
-      <p className="text-sm">Browse your finished pottery by shape and glaze. Matching pieces are grouped together with their quantities. Colored artwork is available for Seashell Cups and selected vases and bowls; other finishes use their base artwork until more designs are added.</p>
+      <p className="text-sm">Browse your finished pottery by shape, glaze, texture, and inlay. Matching pieces are grouped together with their quantities. Colored artwork is available for Seashell Cups and selected vases and bowls; other finishes use their base artwork until more designs are added.</p>
       {groupedFinished.length === 0 ? <p>No finished pieces recorded in this version yet. Your previously collected pottery remains in inventory.</p> :
         <div className="grid grid-cols-2 gap-3">{groupedFinished.map(({ item, count }) =>
-          <article key={item.piece + "::" + item.glaze} className="rounded-xl border border-teal-200 p-2">
-            <GlazedPotteryImage src={potteryImage(item.piece, item.glaze)} glaze={item.glaze} alt={`${item.piece.replaceAll("-", " ")} with ${glazeName(item.glaze)} glaze`} size={100} />
+          <article key={finishedKey(item)} className="rounded-xl border border-teal-200 p-2">
+            <PotteryPreview src={potteryImage(item.piece, item.glaze)} glaze={item.glaze} decoration={item.decoration} alt={`${item.piece.replaceAll("-", " ")} with ${glazeName(item.glaze)} glaze`} size={100} />
             <p className="font-semibold">{PIECES.find(p => p.id === item.piece)?.name || item.piece}</p>
             <p className="text-sm">{glazeName(item.glaze)} glaze</p>
+            {item.decoration && <p className="text-sm">{describeDecoration(item.decoration)}</p>}
             <p className="text-sm font-semibold">Crafted: {count}</p>
           </article>)}</div>}
     </section>
