@@ -8,6 +8,7 @@ import type { SpaTreatmentId } from "./spa-recipes";
 import { DEFAULT_OFFSHORE, advanceOffshore, frostNightKey, type OffshoreAction, type OffshoreProgress, type DockCatch } from "./offshore";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "./items";
+import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HOT_COCOA_PLUSHY, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
 import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
@@ -559,6 +560,7 @@ interface Ctx {
   shareRetreatPicnic: () => { postcard: true } | { treatId: string } | null;
   sendRetreatPostcard: (id: RetreatPostcardId, recipient: PostcardRecipient) => boolean;
   saveCrystalBowl: (bowl: CrystalBowl) => boolean;
+  christmasStockingAction: (action: "hang" | "open") => boolean;
   craft: (recipeId: string, cost: { itemId: string; count: number }[]) => boolean;
   cook: (cost: { itemId: string; count: number }[], outputItemId: string, outputCount?: number) => boolean;
   giveCadenceBlocks: (itemId: string) => boolean;
@@ -1503,7 +1505,36 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  const christmasStockingAction = (action: "hang" | "open") => {
+    const now = new Date();
+    const current = stateRef.current;
+    if (!stockingChange(current, action, now)) return false;
+
+    setState(previous => stockingChange(previous, action, now) ?? previous);
+    play(action === "open" ? "sparkle" : "craftSuccess");
+    return true;
+  };
+
+  const stockingChange = (previous: GameState, action: "hang" | "open", now: Date): GameState | null => {
+    const status = christmasStockingStatus(previous.crafted, now);
+    if (!(previous.inventory[CHRISTMAS_STOCKING] > 0)) return null;
+    if (action === "hang") {
+      return status.canHang ? { ...previous, crafted: hangChristmasStocking(previous.crafted, status.year) } : null;
+    }
+    if (!status.canOpen || status.hungYear === null) return null;
+
+    const inventory = { ...previous.inventory };
+    const notebookDiscovered = { ...previous.notebookDiscovered };
+    for (const { itemId, count } of CHRISTMAS_STOCKING_REWARDS) {
+      inventory[itemId] = (inventory[itemId] || 0) + count;
+      notebookDiscovered[itemId] = true;
+    }
+    return { ...previous, inventory, notebookDiscovered, crafted: openChristmasStocking(previous.crafted, status.hungYear) };
+  };
+
   const craft = (recipeId: string, cost: { itemId: string; count: number }[]) => {
+    if (recipeId === CHRISTMAS_STOCKING && !christmasStockingStatus(stateRef.current.crafted).december) return false;
+    if (recipeId === HOT_COCOA_PLUSHY && !stockingPatternsUnlocked(stateRef.current.crafted)) return false;
     if (!hasEnough(cost)) return false;
     setState((s) => {
       const inv = deductCost({ ...s.inventory }, cost);
@@ -1550,6 +1581,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   };
 
   const cook = (cost: { itemId: string; count: number }[], outputItemId: string, outputCount = 1) => {
+    if (isStockingRecipe(outputItemId) && !stockingPatternsUnlocked(stateRef.current.crafted)) return false;
     if (outputItemId === "food-golden-island-pumpkin-pie") {
       const pumpkins = ["white-pumpkin", "yellow-pumpkin", "green-pumpkin", "blue-pumpkin", "carnelian-crystal-pumpkin"];
       if (!pumpkins.every(id => stateRef.current.notebookDiscovered[id] || (stateRef.current.inventory[id] || 0) > 0)) {
@@ -3461,6 +3493,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       sendRetreatPostcard,
       saveCrystalBowl,
       craft,
+      christmasStockingAction,
       cook,
       feedCadenceFood,
       useCadenceBubbleBath: () => useInventoryServing("cadence-rose-milk-bubble-bath"),

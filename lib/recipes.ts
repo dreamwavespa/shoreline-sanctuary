@@ -12,6 +12,18 @@ export {
 
 export const KITCHEN_RECIPES = [
   ...BASE_KITCHEN_RECIPES,
+  {
+    id: "winter-spice-drink", name: "Winter Spice Drink",
+    description: "A creamy winter drink scented with cinnamon, ginger, and vanilla.",
+    cost: [{ itemId: "eggs", count: 1 }, { itemId: "vanilla", count: 1 }, { itemId: "coconut-cream", count: 1 }, { itemId: "sweet-island-cane", count: 1 }, { itemId: "cinnamon", count: 1 }, { itemId: "ginger-spice", count: 1 }],
+    outputItemId: "food-winter-spice-drink", station: "Prep Counter & Teapot", season: "Year-round" as const,
+  },
+  {
+    id: "fluffy-snowball-cookies", name: "Fluffy Snowball Cookies",
+    description: "Round, snowy-white cookies with a soft marshmallow center.",
+    cost: [{ itemId: "eggs", count: 1 }, { itemId: "flour", count: 1 }, { itemId: "vanilla", count: 1 }, { itemId: "sweet-island-cane", count: 2 }, { itemId: "food-campfire-marshmallow", count: 2 }],
+    outputItemId: "food-fluffy-snowball-cookies", station: "Baking Oven", season: "Year-round" as const,
+  },
   { id: "pinecone-bird-feeder", name: "Pinecone Bird Feeder", description: "Prepare a reusable feeder for Robin's sanctuary with a pinecone, coconut cream and birdseed.", cost: [{ itemId: "pinecone", count: 1 }, { itemId: "coconut-cream", count: 1 }, { itemId: "birdseed", count: 1 }], outputItemId: "food-pinecone-bird-feeder", sceneImage: "/images/pinecone-bird-feeder-recipe.png", station: "Nature & Wildlife", season: "Year-round" as const },
   { id: "sweet-nectar", name: "Sweet Nectar", description: "A sweet wildlife nectar made with fresh water and sweet island cane.", cost: [{ itemId: "fresh-water-serving", count: 1 }, { itemId: "sweet-island-cane", count: 1 }], outputItemId: "food-sweet-nectar", sceneImage: "/images/sweet-nectar-recipe.png", station: "Nature & Wildlife", season: "Year-round" as const },
   { id: "coconut-ice-cream", name: "Coconut Ice Cream", description: "Creamy tropical coconut ice cream.", cost: [{ itemId: "coconut-cream", count: 2 }, { itemId: "kitchen-crushed-ice", count: 1 }], outputItemId: "food-coconut-ice-cream", station: "Ice Cream", season: "Year-round" as const },

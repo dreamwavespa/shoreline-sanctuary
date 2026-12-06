@@ -3,6 +3,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useGame } from "@/lib/store";
 import { ITEMS } from "@/lib/items";
+import { CHRISTMAS_STOCKING_ART, christmasStockingStatus, stockingPatternsUnlocked } from "@/lib/christmas-stocking";
 import { VILLAGERS } from "@/lib/villagers";
 
 const PROJECTS = [
@@ -29,6 +30,8 @@ const NEW_PROJECTS = [
   ["seaside-knit-hat","Seaside Knit Hat",2,3,0,1,0],
   ["seaside-mittens","Seaside Mittens",2,2,0,1,0],
   ["cozy-christmas-sweater","Cozy Christmas Sweater",4,4,0,2,0],
+  ["fluffy-christmas-stocking","Fluffy Christmas Stocking",2,2,0,0,0],
+  ["hot-cocoa-plushy","Hot Cocoa Plushy",0,4,0,0,0],
   ["fluffy-snowflake-stocking","Fluffy Snowflake Stocking",2,2,0,0,0],
   ["pumpkin-spice-latte-plush","Pumpkin Spice Latte Plush",2,3,0,1,0],
   ["fluffy-snowman-plush","Fluffy Snowman Plush",2,4,0,1,0],
@@ -37,7 +40,7 @@ const NEW_PROJECTS = [
 ] as const;
 const ALL_PROJECTS = [...PROJECTS,...NEW_PROJECTS] as const;
 const SEASONAL_PROJECTS: Record<string,"winter"|"autumn"|"year-round"> = {"seaside-knit-hat":"winter","seaside-mittens":"winter","cozy-christmas-sweater":"winter","fluffy-snowflake-stocking":"winter","pumpkin-spice-latte-plush":"autumn","fluffy-snowman-plush":"winter","rainbow-and-cloud-plush":"year-round","plush-flower-pillow":"year-round"};
-const PROJECT_ART: Record<string,string> = {"snowy-scarf":"Snowy-scarf.PNG","lavender-blossom-curtains":"/images/Hut/Lavender-blossom-open.png","snowflake-white-curtains":"/images/Hut/Snowflake-white-open.png","ivory-cream-curtains":"/images/Hut/Ivory-cream-open.png","sky-blue-curtains":"/images/Hut/Sky_Blue_Curtains.png","pink-flower-curtains":"/images/Hut/Pink_Flower_Curtains.png","seafoam-flower-curtains":"/images/Hut/Seafoam_Flower_Curtains.png","seaside-knit-hat":"Seaside-Knit-Hat.png","seaside-mittens":"Seaside-mittens.PNG","cozy-christmas-sweater":"Cozy-Christmas-sweater.PNG","fluffy-snowflake-stocking":"/images/Christmas/Gifts/Fluffy-Snowflake-Stocking.png","pumpkin-spice-latte-plush":"Pumpkin-Spice-Latte-Plush.png","fluffy-snowman-plush":"Fluffy-Snowman-Plush.png","rainbow-and-cloud-plush":"Rainbow-and-Cloud-Plush.png","plush-flower-pillow":"Plush-Flower-Pillow.png"};
+const PROJECT_ART: Record<string,string> = {"fluffy-christmas-stocking":CHRISTMAS_STOCKING_ART,"snowy-scarf":"Snowy-scarf.PNG","lavender-blossom-curtains":"/images/Hut/Lavender-blossom-open.png","snowflake-white-curtains":"/images/Hut/Snowflake-white-open.png","ivory-cream-curtains":"/images/Hut/Ivory-cream-open.png","sky-blue-curtains":"/images/Hut/Sky_Blue_Curtains.png","pink-flower-curtains":"/images/Hut/Pink_Flower_Curtains.png","seafoam-flower-curtains":"/images/Hut/Seafoam_Flower_Curtains.png","seaside-knit-hat":"Seaside-Knit-Hat.png","seaside-mittens":"Seaside-mittens.PNG","cozy-christmas-sweater":"Cozy-Christmas-sweater.PNG","fluffy-snowflake-stocking":"/images/Christmas/Gifts/Fluffy-Snowflake-Stocking.png","pumpkin-spice-latte-plush":"Pumpkin-Spice-Latte-Plush.png","fluffy-snowman-plush":"Fluffy-Snowman-Plush.png","rainbow-and-cloud-plush":"Rainbow-and-Cloud-Plush.png","plush-flower-pillow":"Plush-Flower-Pillow.png"};
 const THREADS = ["Pearl White","Ocean Blue","Seafoam Green","Rose Pink","Lavender","Golden Sand"];
 const EMBROIDERY_BASES = [["seashell-pillow","Seashell Pillow"],["moon-pillow","Moon Pillow"],["patchwork-beach-blanket","Patchwork Beach Blanket"],["cozy-fluffy-baby-blanket","Cozy Fluffy Baby Blanket"]] as const;
 const EMBROIDERY_PATTERNS = [["seashell","Seashell"],["starfish","Starfish"],["flower","Flower"],["moon","Moon"]] as const;
@@ -67,15 +70,21 @@ export default function CoastalSewingStudio() {
   const pinUnlocked = !!state.inventory["seashell-pin-cushion"] || state.crafted.includes("sewing-pin-cushion-reward");
   const today = new Date().toLocaleDateString("en-CA");
   const stockingUnlocked = (state.inventory["advent-snowflake-stocking"] || 0) > 0;
-  const availableProjects = ALL_PROJECTS.filter(([projectId]) => projectId !== "fluffy-snowflake-stocking" || stockingUnlocked);
+  const december = christmasStockingStatus(state.crafted).december;
+  const availableProjects = ALL_PROJECTS.filter(([projectId]) =>
+    (projectId !== "fluffy-snowflake-stocking" || stockingUnlocked) &&
+    (projectId !== "hot-cocoa-plushy" || stockingPatternsUnlocked(state.crafted))
+  );
   const project = availableProjects.find(p => p[0] === selected) || PROJECTS[0];
   const [id,name,fabric,cotton,feathers,ribbons,catnip] = project;
   const month = new Date().getMonth();
   const season = SEASONAL_PROJECTS[id] || "year-round";
-  const seasonAvailable = season === "year-round" || (season === "winter" ? [11,0,1].includes(month) : [8,9,10].includes(month));
+  const christmasProject = id === "fluffy-christmas-stocking";
+  const seasonAvailable = christmasProject ? december : season === "year-round" || (season === "winter" ? [11,0,1].includes(month) : [8,9,10].includes(month));
   const cost = [
     ...(fabric ? [{itemId:"recycled-fabric",count:fabric}] : []),
-    {itemId:"hemp-thread",count:1},
+    ...(id === "hot-cocoa-plushy" ? [{itemId:"wind-fabric-scrap",count:3}] : []),
+    {itemId:"hemp-thread",count:id === "hot-cocoa-plushy" ? 2 : 1},
     ...(cotton ? [{itemId:"cotton-balls",count:cotton}] : []),
     ...(feathers ? [{itemId:"bird-feather",count:feathers}] : []),
     ...(ribbons ? [{itemId:"ribbon",count:ribbons}] : []),
@@ -90,11 +99,14 @@ export default function CoastalSewingStudio() {
   };
   const sew = () => {
     if (id === "fluffy-snowflake-stocking" && !stockingUnlocked) {setMessage("Unlock the Fluffy Snowflake Stocking with the December 21 Advent gift first.");return;}
+    if (christmasProject && !december) {setMessage("The Fluffy Christmas Stocking sewing project opens December 1.");return;}
     if (!seasonAvailable) {setMessage(name+" is a "+season+" seasonal project. Please return during its season.");return;}
     if (!hasEnough(cost)) {setMessage("You need more materials to sew this project.");return;}
     if (!craft(id.endsWith("-curtains") ? id : "sewing-"+id,cost)) {setMessage("Unable to complete the sewing project.");return;}
     playFile("sewing-machine.mp3");
-    setMessage(name+" completed and added to your inventory. Thread selected: "+thread+". The finished design matches the original artwork.");
+    setMessage(christmasProject
+      ? "Fluffy Christmas Stocking sewn. Hang it in your Hut before Christmas Day."
+      : name+" completed and added to your inventory. Thread selected: "+thread+".");
   };
   const claimPin = () => {
     if (!allMade || pinUnlocked) return;
@@ -189,8 +201,9 @@ export default function CoastalSewingStudio() {
     <div className="rounded-xl bg-white p-3"><h3 className="font-bold">Combine fabric scraps</h3><p>Three windblown fabric scraps make one piece of recycled fabric. Scraps available: {state.inventory["wind-fabric-scrap"] || 0}.</p><button type="button" disabled={(state.inventory["wind-fabric-scrap"] || 0) < 3} onClick={makeFabric} className="mt-2 rounded-lg bg-teal-800 px-4 py-2 text-white disabled:opacity-50">Combine three fabric scraps</button></div>
     <div className="rounded-xl bg-white p-3"><h3 className="font-bold">Magic Thimble</h3><div className="relative h-24 w-24"><Image src={IMAGE_ROOT+"magic-thimble.png"} alt="Pearl-decorated Magic Thimble" fill unoptimized className="object-contain" sizes="96px" /></div><p>{thimble ? "Choose a thread color. Finished project artwork stays unchanged for now." : "Complete the Coastal Sewing Materials page and collect your Magic Thimble from the Explorer\'s Notebook. The original project artwork stays unchanged."}</p><label htmlFor="sewing-thread" className="block font-medium">Thread color</label><select id="sewing-thread" value={thread} onChange={e=>setThread(e.target.value)} disabled={!thimble} className="w-full rounded border p-2">{THREADS.map(t=><option key={t}>{t}</option>)}</select></div>
     <div className="rounded-xl bg-white p-3"><h3 className="font-bold">Sewing projects</h3>{!stockingUnlocked&&<p className="text-sm">Fluffy Snowflake Stocking pattern: unlock with the December 21 Advent gift. Once unlocked, sew more stockings during winter.</p>}<label htmlFor="sewing-project" className="block">Choose a project</label><select id="sewing-project" value={selected} onChange={e=>setSelected(e.target.value)} className="w-full rounded border p-2">{availableProjects.map(([p,n])=><option value={p} key={p}>{n}{SEASONAL_PROJECTS[p] && SEASONAL_PROJECTS[p]!=="year-round" ? " ("+SEASONAL_PROJECTS[p]+")" : ""}</option>)}</select>
-    <div className="relative mx-auto my-3 h-48 max-w-xs"><Image src={(PROJECT_ART[id]?.startsWith("/") ? PROJECT_ART[id] : IMAGE_ROOT+(PROJECT_ART[id]||id+".png"))} alt={name+" finished project artwork"} fill unoptimized className="object-contain" sizes="320px" /></div>
-    <p>{season === "year-round" ? "Available year-round." : seasonAvailable ? "Seasonal project: available now ("+season+")." : "Seasonal project: available in "+season+"."}</p>
+    {id === "hot-cocoa-plushy" ? <div role="img" aria-label="Hot cocoa mug plushy with a soft cream top" className="my-3 text-center text-7xl">☕</div> :
+    <div className="relative mx-auto my-3 h-48 max-w-xs"><Image src={(PROJECT_ART[id]?.startsWith("/") ? PROJECT_ART[id] : IMAGE_ROOT+(PROJECT_ART[id]||id+".png"))} alt={name+" finished project artwork"} fill unoptimized className="object-contain" sizes="320px" /></div>}
+    <p>{christmasProject ? "Available December 1–31. Hang your stocking in the Hut before December 25." : season === "year-round" ? "Available year-round." : seasonAvailable ? "Seasonal project: available now ("+season+")." : "Seasonal project: available in "+season+"."}</p>
     <p>Materials: {cost.map(c=>c.count+" "+(ITEMS[c.itemId]?.name || c.itemId)+" (have "+(state.inventory[c.itemId] || 0)+")").join(", ")}.</p>
     <p>{state.crafted.includes("sewing-"+id) ? "Completed at least once." : "Not yet completed."}</p>
     <button type="button" onClick={sew} disabled={!seasonAvailable || !hasEnough(cost)} className="mt-2 rounded-lg bg-teal-800 px-4 py-2 text-white disabled:opacity-50">Sew {name}</button></div>

@@ -7,6 +7,7 @@ import { ITEMS } from "@/lib/items";
 import { MUSEUM_BOTTLE, MUSEUM_KEY } from "@/lib/museum";
 import { favoriteGiftDiscoveryKey, MAEVE_GIFT_IDS, VILLAGERS } from "@/lib/villagers";
 import { NOTEBOOK_SECTIONS, NotebookSection } from "@/lib/notebook";
+import { isStockingRecipe, stockingPatternsUnlocked } from "@/lib/christmas-stocking";
 import { KITCHEN_RECIPES } from "@/lib/recipes";
 
 const ANCHOR_EMOJI: Record<string, string> = {
@@ -122,18 +123,19 @@ const SHIP_SMOOTHIE_RECIPES = [
 
 function RecipeCollectionPage() {
   const { state } = useGame();
-  const kitchenCompleted = KITCHEN_RECIPES.filter((recipe) => state.notebookDiscovered[`recipe:${recipe.id}`]).length;
+  const kitchenRecipes = KITCHEN_RECIPES.filter(recipe => !isStockingRecipe(recipe.outputItemId) || stockingPatternsUnlocked(state.crafted));
+  const kitchenCompleted = kitchenRecipes.filter((recipe) => state.notebookDiscovered[`recipe:${recipe.id}`]).length;
   const smoothieCompleted = SHIP_SMOOTHIE_RECIPES.filter((recipe) => state.notebookDiscovered[`smoothie:${recipe.id}`]).length;
-  const total = KITCHEN_RECIPES.length + SHIP_SMOOTHIE_RECIPES.length;
+  const total = kitchenRecipes.length + SHIP_SMOOTHIE_RECIPES.length;
   const completed = kitchenCompleted + smoothieCompleted;
   return (
     <section aria-labelledby="recipe-collection-heading" className="rounded-2xl bg-[#fdf6e8] p-4 text-amber-950">
       <h3 id="recipe-collection-heading" className="font-serif text-xl font-bold">🍲 Shoreline Recipe Collection</h3>
       <p className="mt-1 text-sm font-semibold" role="status">{completed} of {total} recipes prepared</p>
       <p className="mt-2 text-xs">Recipes stay marked as prepared after cooking them in the Workshop Kitchen or blending them at the Community Ship Smoothie Bar, even if you later use or gift the food.</p>
-      <h4 className="mt-4 font-serif font-bold">Cottage Kitchen Recipes — {kitchenCompleted} of {KITCHEN_RECIPES.length}</h4>
+      <h4 className="mt-4 font-serif font-bold">Cottage Kitchen Recipes — {kitchenCompleted} of {kitchenRecipes.length}</h4>
       <ul className="mt-2 space-y-2">
-        {KITCHEN_RECIPES.map((recipe) => {
+        {kitchenRecipes.map((recipe) => {
           const prepared = !!state.notebookDiscovered[`recipe:${recipe.id}`];
           return (
             <li key={recipe.id} className="rounded-xl border border-amber-200 bg-white/80 p-3">
