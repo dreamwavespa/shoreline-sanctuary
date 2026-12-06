@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useGame } from "@/lib/store";
 import Notebook from "./Notebook";
+import JewelryCounter from "./JewelryCounter";
 import { COTTAGE_ROOMS, COTTAGE_HARMONY_LAYERS, VILLAGERS } from "@/lib/villagers";
 import VillagerCard from "./VillagerCard";
 import SeaGlassSorting from "./SeaGlassSorting";
@@ -37,6 +38,24 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
   const [adventMusicEnabled, setAdventMusicEnabled] = useState(true);
   const roomActivityRef = useRef<HTMLButtonElement>(null);
   const [notebookOpen, setNotebookOpen] = useState(false);
+  const [jewelryCounterOpen, setJewelryCounterOpen] = useState(false);
+  const notebookButtonRef = useRef<HTMLButtonElement>(null);
+  const notebookDialogRef = useRef<HTMLDivElement>(null);
+  const jewelryCounterButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeNotebook = () => {
+    setNotebookOpen(false);
+    window.setTimeout(() => notebookButtonRef.current?.focus(), 0);
+  };
+
+  const closeJewelryCounter = () => {
+    setJewelryCounterOpen(false);
+    window.setTimeout(() => jewelryCounterButtonRef.current?.focus(), 0);
+  };
+
+  useEffect(() => {
+    if (notebookOpen) notebookDialogRef.current?.focus();
+  }, [notebookOpen]);
   const [sortingOpen, setSortingOpen] = useState(false);
   const [mosaicOpen, setMosaicOpen] = useState(false);
   const [gardenOpen, setGardenOpen] = useState(false);
@@ -134,7 +153,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
             </div>
           </div>
           <button type="button" onClick={() => setSeasonalOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-amber-700 px-4 py-2 font-semibold text-white">{month === 9 ? "Halloween Cauldron" : month === 11 ? "Christmas Advent Tree" : month === 10 ? "Christmas Advent Tree opens December 1" : month === 3 ? "Spring Egg Hunt — coming soon" : month >= 5 && month <= 7 ? "Summer Campfire — coming soon" : "Seasonal Corner — coming soon"}</button>
-          <button type="button" onClick={() => setNotebookOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-indigo-700 px-4 py-2 font-semibold text-white">Explorer's Notebook</button>
+          <button ref={notebookButtonRef} type="button" onClick={() => setNotebookOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-indigo-700 px-4 py-2 font-semibold text-white">Explorer's Notebook</button>
           <p className="px-4 text-sm text-amber-100" aria-live="polite">{bondedSisterCount}/4 sisters bonded. {currentLayer?.description || "Give a sister a loved gift to begin the cottage harmony."}</p>
         </div>
       ) : (
@@ -155,18 +174,26 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
           if (!spot) return null;
           return <>
             <button type="button" onClick={() => { setRoomPanel("friendship"); setRoomDetailsOpen(true); }} aria-label={"Meet " + sister.name + " and give gifts"} className={"absolute rounded-xl border-2 border-transparent focus-visible:border-amber-300 focus-visible:bg-amber-200/25 focus-visible:outline-none " + spot.friend}><span className="sr-only">Meet {sister.name}</span></button>
-            <button type="button" onClick={() => { setRoomPanel("activity"); setRoomDetailsOpen(true); }} aria-label={room.id === "celestial-observatory" ? "Use Marella's telescope and open Observatory Journal" : room.id === "bioluminescent-grotto" ? "Open Coralie's Underwater Garden at the botanical workbench" : room.id === "restoration-studio" ? "Open Kaiana's Mosaic and Restoration Studio at the workbench" : "Open Melody's Reading Stand at the jewelry workbench"} className={"absolute rounded-xl border-2 border-transparent focus-visible:border-cyan-300 focus-visible:bg-cyan-200/25 focus-visible:outline-none " + spot.activity}><span className="sr-only">Room activity</span></button>
+            <button type="button" onClick={() => { setRoomPanel("activity"); setRoomDetailsOpen(true); }} aria-label={room.id === "celestial-observatory" ? "Use Marella's telescope and open Observatory Journal" : room.id === "bioluminescent-grotto" ? "Open Coralie's Underwater Garden at the botanical workbench" : room.id === "restoration-studio" ? "Open Kaiana's Mosaic and Restoration Studio at the workbench" : "Open Melody's Reading Stand and Jewelry Counter"} className={"absolute rounded-xl border-2 border-transparent focus-visible:border-cyan-300 focus-visible:bg-cyan-200/25 focus-visible:outline-none " + spot.activity}><span className="sr-only">Room activity</span></button>
           </>;
         })()}
         <div className="absolute bottom-3 left-3 right-3 bg-black/50 text-amber-50 rounded-xl px-3 py-2"><p className="font-serif text-sm font-bold">{room.name}</p><p className="text-[11px] text-amber-100/80">{room.levelLabel} · {room.station}</p></div>
       </div>
 
-      {roomDetailsOpen && <div role="dialog" aria-modal="true" aria-label={sister.name + (roomPanel === "friendship" ? " friendship and gifts" : " room activities")} className="fixed inset-0 z-50 overflow-y-auto bg-[#241a3d] p-4">
+      {roomDetailsOpen && <div hidden={notebookOpen || jewelryCounterOpen} role="dialog" aria-modal="true" aria-label={sister.name + (roomPanel === "friendship" ? " friendship and gifts" : " room activities")} className="fixed inset-0 z-50 overflow-y-auto bg-[#241a3d] p-4">
       <button type="button" onClick={() => { setRoomDetailsOpen(false); window.setTimeout(() => roomActivityRef.current?.focus(), 0); }} className="sticky top-0 z-10 mb-4 min-h-11 rounded-xl bg-amber-100 px-4 py-2 font-semibold text-indigo-950">Close {sister.name} {roomPanel === "friendship" ? "Friendship" : "Activities"}</button>
       <div className="mx-auto max-w-2xl px-4 pt-4 space-y-4">
         <p className="text-xs text-indigo-100/80 leading-relaxed">{room.description}</p>
 
-        {roomPanel === "activity" && room.id === "jewelry-parlor" && <button type="button" onClick={() => setNotebookOpen(true)} className="w-full text-left rounded-2xl bg-white/90 p-4 shadow-md ring-1 ring-amber-200 flex items-center gap-3 active:scale-[0.98] transition"><div className="w-14 h-14 shrink-0 rounded-xl bg-amber-50 flex items-center justify-center text-3xl">📖</div><div className="flex-1"><p className="font-bold text-amber-900">The Reading Stand</p><p className="text-xs text-amber-700">A sunlit wooden stand near Melody's workbench, holding your Sanctuary Explorer's Notebook.</p></div></button>}
+        {roomPanel === "activity" && room.id === "jewelry-parlor" && (
+          <>
+            <button ref={notebookButtonRef} type="button" onClick={() => setNotebookOpen(true)} className="w-full text-left rounded-2xl bg-white/90 p-4 shadow-md ring-1 ring-amber-200 flex items-center gap-3 active:scale-[0.98] transition"><div className="w-14 h-14 shrink-0 rounded-xl bg-amber-50 flex items-center justify-center text-3xl">📖</div><div className="flex-1"><p className="font-bold text-amber-900">The Reading Stand</p><p className="text-xs text-amber-700">A sunlit wooden stand near Melody's workbench, holding your Sanctuary Explorer's Notebook.</p></div></button>
+            <button ref={jewelryCounterButtonRef} type="button" onClick={() => setJewelryCounterOpen(true)} className="w-full rounded-2xl bg-pink-100 p-4 text-left text-purple-950 shadow-md ring-1 ring-purple-300 focus-visible:outline focus-visible:outline-4 focus-visible:outline-cyan-500">
+              <span className="block font-bold">Open Jewelry Counter</span>
+              <span className="mt-1 block text-sm">Make rings, necklaces, bracelets, and earrings from your collected treasures.</span>
+            </button>
+          </>
+        )}
 
         {roomPanel === "friendship" && roomArtworkName && <div className="flex justify-center"><Image src={"/images/Cottage/" + roomArtworkName + ".png"} alt={roomArtworkName + ", one of the Sea Glass Sisters"} width={180} height={340} unoptimized className="h-52 w-auto object-contain" /></div>}
         {roomPanel === "friendship" && sister && <VillagerCard villager={sister} />}
@@ -193,7 +220,16 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
 
       </>)}
       {seasonalOpen && <div role="dialog" aria-modal="true" aria-label="Seasonal Corner" className="fixed inset-0 z-50 overflow-y-auto bg-[#241a3d] p-4"><button type="button" onClick={() => setSeasonalOpen(false)} className="mb-4 min-h-11 rounded-xl bg-amber-100 px-4 py-2 font-bold text-indigo-950">Close Seasonal Corner</button>{month === 9 ? <HalloweenCauldron /> : month === 11 ? <ChristmasAdvent musicEnabled={adventMusicEnabled} onMusicChange={setAdventMusicEnabled} /> : <p className="text-amber-100">{month === 10 ? "The Christmas Advent Tree opens December 1." : "This seasonal activity is coming soon."}</p>}</div>}
-      {notebookOpen && <Notebook onClose={() => setNotebookOpen(false)} />}
+      {notebookOpen && (
+        <div ref={notebookDialogRef} role="dialog" aria-modal="true" aria-label="Sanctuary Explorer's Notebook" tabIndex={-1} className="fixed inset-0 z-50">
+          <Notebook onClose={closeNotebook} />
+        </div>
+      )}
+      {jewelryCounterOpen && (
+        <div className="fixed inset-0 z-50">
+          <JewelryCounter onClose={closeJewelryCounter} />
+        </div>
+      )}
       {sortingOpen && <SeaGlassSorting onClose={closeSorting} />}
       {mosaicOpen && <KaianaMosaicStudio onClose={closeMosaic} />}
       {gardenOpen && <CoralieUnderwaterGarden onClose={closeGarden} />}
