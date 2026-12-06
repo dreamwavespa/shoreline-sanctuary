@@ -2,7 +2,7 @@
 import MiniHourglass from "./MiniHourglass";
 import { useEffect, useState } from "react";
 import { useGame } from "@/lib/store";
-import { ITEMS } from "@/lib/items";
+import { ITEMS, type ItemDef } from "@/lib/items";
 import Image from "next/image";
 import GlazedPotteryImage from "./GlazedPotteryImage";
 
@@ -33,6 +33,37 @@ function describeDecoration(decoration?: Decoration) {
   return [texture, material && `${material} inlay (${placement.toLowerCase()})`].filter(Boolean).join(" and ");
 }
 
+const INLAY_COLORS: Record<string, string> = {
+  amber: "#c37e38", black: "#42404f", blue: "#457bae", chocolate: "#8a5640",
+  cream: "#ead7ad", gold: "#d2a34f", green: "#549477", orange: "#da8452",
+  pink: "#cd8ca9", purple: "#8b68b7", red: "#b45264", silver: "#a4b5bf",
+  teal: "#419994", yellow: "#d3b55d", aquamarine: "#70c8bf",
+};
+
+function inlayStyle(material: ItemDef) {
+  const colorWord = material.name.toLowerCase().split(/[^a-z]+/).find(word => INLAY_COLORS[word]);
+  const color = colorWord ? INLAY_COLORS[colorWord] : "#e1d9d3";
+  if (material.category === "shell") {
+    return {
+      borderRadius: "55% 55% 28% 28%",
+      background: "repeating-conic-gradient(from -65deg at 50% 95%, #8e6958 0deg, #e9c9a9 13deg, #fff2de 20deg)",
+      boxShadow: "0 1px 1px #36291e88",
+    };
+  }
+  if (material.category === "glass" || material.id === "mother-of-pearl") {
+    return {
+      borderRadius: "28% 44% 36% 25%",
+      background: `linear-gradient(145deg, #fffc, ${color} 55%, #4d6467)`,
+      boxShadow: "0 1px 1px #36291e88",
+    };
+  }
+  return {
+    borderRadius: "50%",
+    background: `radial-gradient(circle at 30% 24%, #fff 6%, ${color} 45%, #3a304b 100%)`,
+    boxShadow: "0 1px 1px #36291e88",
+  };
+}
+
 function PotteryPreview({ src, glaze, alt, size, decoration }: {
   src: string;
   glaze?: string;
@@ -43,21 +74,20 @@ function PotteryPreview({ src, glaze, alt, size, decoration }: {
   const material = decoration?.material ? ITEMS[decoration.material] : undefined;
   const placement = decoration?.placement || "rim";
   const texture = decoration?.texture;
-  const points = placement === "spiral" ? [[40, 54], [49, 60], [57, 49]]
-    : placement === "base" ? [[37, 66], [50, 69], [63, 66]]
-    : [[36, 38], [50, 35], [64, 38]];
+  const points = placement === "spiral" ? [[36, 54], [44, 60], [51, 50]]
+    : placement === "base" ? [[30, 72], [43, 75], [56, 72]]
+    : [[30, 34], [43, 35], [56, 34]];
+  const marks = inlayCount(decoration) === 1 ? points.slice(1, 2) : points;
   return <span className="relative inline-flex max-w-full">
     <GlazedPotteryImage src={src} glaze={glaze} alt={alt} size={size} />
     {texture && <span aria-hidden="true" className="pointer-events-none absolute inset-x-[34%] top-[45%] h-[16%] rounded-[50%]" style={{
       background: texture === "sponge" ? "radial-gradient(circle, #593b275e 22%, transparent 35%) 0 0 / 4px 4px"
-        : texture === "stamp" ? "repeating-linear-gradient(65deg, transparent 0 3px, #593b277a 4px 5px)" : undefined,
+        : texture === "stamp" ? "repeating-conic-gradient(from -55deg at 50% 95%, transparent 0deg 14deg, #593b277a 15deg 20deg)" : undefined,
       borderBottom: texture === "coil" ? "3px ridge #d5aa82" : undefined,
     }} />}
-    {material && points.slice(0, inlayCount(decoration) === 1 ? 1 : 3).map(([left, top]) =>
-      <span key={left} aria-hidden="true" className="pointer-events-none absolute flex size-[12%] -translate-x-1/2 -translate-y-1/2 items-center justify-center text-[10px]"
-        style={{ left: `${inlayCount(decoration) === 1 ? 50 : left}%`, top: `${top}%` }}>
-        {material.isEmoji ? material.icon : <Image src={material.icon} alt="" width={16} height={16} unoptimized className="size-full object-contain" />}
-      </span>
+    {material && marks.map(([left, top]) =>
+      <span key={left} aria-hidden="true" className="pointer-events-none absolute size-[8%] -translate-x-1/2 -translate-y-1/2"
+        style={{ ...inlayStyle(material), left: `${left}%`, top: `${top}%` }} />
     )}
   </span>;
 }
@@ -401,7 +431,7 @@ export default function PotteryStudio() {
         <p aria-live="off">{readyCollect ? "Ready to collect" : readyGlaze ? "Dry and ready for glazing" : job.stage === "drying" ? "Drying: " + duration(job.readyAt - now) : "Kiln firing: " + duration(job.readyAt - now)}</p>
          {(job.stage === "drying" || job.stage === "firing") && now < job.readyAt && <MiniHourglass readyAt={job.readyAt} label={job.stage === "drying" ? "Pottery drying" : "Kiln firing"} />}
         {readyGlaze && <div className="mt-2 space-y-2">
-          <fieldset className="space-y-2 rounded-lg border border-amber-300 p-3">
+          <fieldset className="min-w-0 space-y-2 rounded-lg border border-amber-300 p-3">
             <legend className="px-1 font-semibold">Texture &amp; Inlay (optional)</legend>
             <label className="block text-sm" htmlFor={`texture-${job.id}`}>Surface texture</label>
             <select id={`texture-${job.id}`} className="min-h-11 max-w-full rounded-lg border p-2"
@@ -409,9 +439,10 @@ export default function PotteryStudio() {
               <option value="">Smooth surface</option>
               {Object.entries(TEXTURES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
-            <p className="text-xs">The scallop shell stamp requires one Scallop Shell and can be reused.</p>
+            {decoration?.texture === "stamp" &&
+              <p className="text-xs">The scallop shell stamp requires one Scallop Shell and can be reused.</p>}
             <label className="block text-sm" htmlFor={`inlay-${job.id}`}>Inlay material</label>
-            <select id={`inlay-${job.id}`} className="min-h-11 max-w-full rounded-lg border p-2"
+            <select id={`inlay-${job.id}`} className="min-h-11 w-full min-w-0 rounded-lg border p-2"
               value={decoration?.material || ""} onChange={e => updateDecoration({ material: e.target.value || undefined })}>
               <option value="">No inlay</option>
               {INLAY_MATERIALS.filter(item => state.inventory[item.id] || item.id === decoration?.material).map(item =>
@@ -420,7 +451,7 @@ export default function PotteryStudio() {
             </select>
             {decoration?.material && <>
               <label className="block text-sm" htmlFor={`placement-${job.id}`}>Inlay placement</label>
-              <select id={`placement-${job.id}`} className="min-h-11 rounded-lg border p-2"
+              <select id={`placement-${job.id}`} className="min-h-11 max-w-full rounded-lg border p-2"
                 value={decoration.placement || "rim"} onChange={e => updateDecoration({ placement: e.target.value as Decoration["placement"] })}>
                 {Object.entries(PLACEMENTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
@@ -431,8 +462,8 @@ export default function PotteryStudio() {
             </p>
           </fieldset>
           <label className="block text-sm font-semibold" htmlFor={"glaze-"+job.id}>Choose glaze</label>
-          <select id={"glaze-"+job.id} className="min-h-11 rounded-lg border p-2" value={glazeChoice[job.id] || GLAZES[0].id} onChange={e => setGlazeChoice(prev => ({...prev, [job.id]: e.target.value}))}>{GLAZES.map(g => <option key={g.id} value={g.id}>{g.name} ({state.inventory[g.id] || 0} available)</option>)}</select>
-          {coastalDone && porcelainDone && <><label className="block text-sm font-semibold" htmlFor={"second-glaze-"+job.id}>Second glaze (optional — Artisan's Palette)</label><select id={"second-glaze-"+job.id} className="min-h-11 rounded-lg border p-2" value={secondGlazeChoice[job.id] || ""} onChange={e => setSecondGlazeChoice(prev => ({...prev, [job.id]: e.target.value}))}><option value="">No second glaze</option>{GLAZES.map(g => <option key={g.id} value={g.id}>{g.name} ({state.inventory[g.id] || 0} available)</option>)}</select><p className="text-xs">Mixing uses one portion of each glaze. Known specialty combinations are named when collected. Other mixes retain both color names. Mixed pieces currently use their base artwork and inventory item.</p></>}
+          <select id={"glaze-"+job.id} className="min-h-11 max-w-full rounded-lg border p-2" value={glazeChoice[job.id] || GLAZES[0].id} onChange={e => setGlazeChoice(prev => ({...prev, [job.id]: e.target.value}))}>{GLAZES.map(g => <option key={g.id} value={g.id}>{g.name} ({state.inventory[g.id] || 0} available)</option>)}</select>
+          {coastalDone && porcelainDone && <><label className="block text-sm font-semibold" htmlFor={"second-glaze-"+job.id}>Second glaze (optional — Artisan's Palette)</label><select id={"second-glaze-"+job.id} className="min-h-11 max-w-full rounded-lg border p-2" value={secondGlazeChoice[job.id] || ""} onChange={e => setSecondGlazeChoice(prev => ({...prev, [job.id]: e.target.value}))}><option value="">No second glaze</option>{GLAZES.map(g => <option key={g.id} value={g.id}>{g.name} ({state.inventory[g.id] || 0} available)</option>)}</select><p className="text-xs">Mixing uses one portion of each glaze. Known specialty combinations are named when collected. Other mixes retain both color names. Mixed pieces currently use their base artwork and inventory item.</p></>}
           <button type="button" onClick={() => startFire(job)} className="ml-2 min-h-11 rounded-lg bg-teal-800 px-4 py-2 text-white">Glaze and fire</button></div>}
         {readyCollect && <button type="button" onClick={() => collect(job)} className="mt-2 min-h-11 rounded-lg bg-teal-800 px-4 py-2 text-white">Collect finished pottery</button>}
       </article>;
