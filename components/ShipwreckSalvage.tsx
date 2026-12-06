@@ -38,6 +38,29 @@ const MUSEUM_FINDS: MuseumFind[] = [
   { itemId: "tarnished-compass", name: "Tarnished Compass", icon: "🧭", description: "A weathered brass compass waiting for Kaiana’s careful restoration." },
 ];
 
+const SALVAGE_ARTWORK: Record<string, { file: string; frames: number }> = {
+  "salvage-spyglass": { file: "captains-spyglass.webp", frames: 2 },
+  "salvage-ship-lantern": { file: "cabin-oil-lantern.webp", frames: 3 },
+  "salvage-dolphin-carving": { file: "carved-dolphin-figure.webp", frames: 2 },
+  "salvage-silver-spoon": { file: "engraved-silver-spoon.webp", frames: 2 },
+};
+
+function SalvageIcon({ itemId, icon }: { itemId?: string; icon: string }) {
+  const art = itemId ? SALVAGE_ARTWORK[itemId] : undefined;
+  if (!art) return <span className="block text-3xl" aria-hidden="true">{icon}</span>;
+
+  return (
+    <span
+      aria-hidden="true"
+      className="mx-auto block h-12 w-12 bg-left bg-no-repeat"
+      style={{
+        backgroundImage: `url('/images/Cottage/${art.file}')`,
+        backgroundSize: `${art.frames * 100}% 100%`,
+      }}
+    />
+  );
+}
+
 const DISTRACTORS = [
   { name: "Living coral branch", icon: "🪸" },
   { name: "Smooth reef stone", icon: "🪨" },
@@ -219,7 +242,7 @@ export default function ShipwreckSalvage({ onClose }: { onClose: () => void }) {
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {collection.map((item) => (
                   <div key={item.itemId} className="rounded-xl bg-amber-50 p-3 text-center ring-1 ring-amber-200">
-                    <span className="text-2xl" aria-hidden="true">{item.icon}</span>
+                    <SalvageIcon itemId={item.itemId} icon={item.icon} />
                     <p className="text-xs font-bold text-amber-950">{item.name}</p>
                     <p className="text-xs text-amber-700">Collected: {item.count}</p>
                   </div>
@@ -269,7 +292,7 @@ export default function ShipwreckSalvage({ onClose }: { onClose: () => void }) {
                   aria-label={object.found ? `Position ${index + 1}, ${object.name}, collected` : `Position ${index + 1}, ${object.name}`}
                   className={`aspect-square min-h-24 rounded-2xl p-2 shadow-md ring-2 transition ${object.found ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : object.itemId ? "bg-amber-50 text-amber-950 ring-amber-300" : "bg-cyan-100 text-cyan-950 ring-cyan-300"}`}
                 >
-                  <span className="block text-3xl" aria-hidden="true">{object.found ? "✓" : object.icon}</span>
+                  <SalvageIcon itemId={object.found ? undefined : object.itemId} icon={object.found ? "✓" : object.icon} />
                   <span className="mt-1 block text-xs font-bold leading-tight">{object.found ? "Collected" : object.name}</span>
                 </button>
               ))}
