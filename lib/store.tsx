@@ -12,6 +12,7 @@ import {
   BOTTLE_TOPICS, EMPTY_BOTTLE, SEASHELL_PEN, type BottleLetter, type BottleTopicId,
 } from "./bottleMail";
 import { ITEMS } from "./items";
+import { restoreAntiqueInventory } from "./antique-restoration";
 import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HANDMADE_SNOWFLAKE_STOCKING, HOT_COCOA_PLUSHY, SNOWFLAKE_SHELL_CHARM, availableSnowflakeStockings, recordLighthouseStocking, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
@@ -667,6 +668,7 @@ interface Ctx {
   completeOlliRingToss: (score: number) => { rewarded: boolean; bestScore: number };
   sellToSeaweed: (itemId: string) => boolean;
   collectSeaWater: () => void;
+  restoreAntique: (id: string) => boolean;
   barnabyMuseumAction: (action: MuseumAction) => string | null;
   inspectFoundBottle: () => { messageId: string; bonusItemId: string | null } | null;
   createCustomJewelry: (kind: JewelryKind, materials: string[], name?: string) => { ok: boolean; piece?: CustomJewelryPiece };
@@ -2861,6 +2863,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     toast("Collected 1 Jar of Sea Water at the ocean's edge!");
   };
 
+  const restoreAntique = (id: string) => {
+    const current = stateRef.current;
+    const inventory = restoreAntiqueInventory(current.inventory, id);
+    if (!inventory) return false;
+    const next = { ...current, inventory };
+    stateRef.current = next;
+    setState(next);
+    return true;
+  };
+
   const barnabyMuseumAction = (action: MuseumAction) => {
     const current = stateRef.current;
     const result = updateMuseum(current, action, shorelineDayKey());
@@ -3690,6 +3702,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       completeOlliRingToss,
       sellToSeaweed,
       collectSeaWater,
+      restoreAntique,
       barnabyMuseumAction,
       inspectFoundBottle,
       createCustomJewelry,

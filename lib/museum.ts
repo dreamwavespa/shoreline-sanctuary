@@ -1,3 +1,4 @@
+import { RESTORED_ANTIQUE_IDS } from "./antique-restoration";
 import { ITEMS } from "./items";
 
 export const MUSEUM_BOTTLE = "barnabys-museum";
@@ -12,7 +13,7 @@ export const MUSEUM_CASES = [
   { name: "Antiques", ids: [
     "locket", "tide-trinket-locket", "tide-trinket-compass", "antique-captains-compass",
     "trophy-compass", "tarnished-compass", "display-mariners-compass", "trophy-brass-dial",
-    "trophy-ship-bell", "ship-in-a-bottle", "shipwreck-teapot-restored",
+    "trophy-ship-bell", "ship-in-a-bottle", "shipwreck-teapot-restored", ...RESTORED_ANTIQUE_IDS,
   ] },
   { name: "Old Coins", ids: ["old-coin", "captains-coin", "bag-old-coins"] },
 ];
@@ -21,6 +22,7 @@ const coveFinds = ["ancient-tide-crystal", "rainbow-clear-pearl", "whispering-se
 const caveFinds = ["cave-calcite", "rough-enhydro", "included-quartz", "glowing-fluorite", "tidal-heart", "polished-enhydro"];
 
 export function museumFindHint(id: string): string | undefined {
+  if (RESTORED_ANTIQUE_IDS.includes(id)) return "Restore an inventory find in Kaiana’s studio at the Cottage.";
   if (id === "old-coin") return "Check sealed frosted bottles for a bonus find.";
   if (["antique-captains-compass", "captains-coin", "ship-in-a-bottle"].includes(id)) return "Open sealed salvage cargo from Shelby.";
   if (["tide-trinket-locket", "tide-trinket-compass"].includes(id)) return "Search the Hidden Cove for tide trinkets.";
@@ -66,7 +68,7 @@ export const EMPTY_MUSEUM: MuseumState = { opened: false, displayed: [], lastSwa
 
 export type MuseumAction =
   | { type: "unlock" | "rub" }
-  | { type: "display" | "return" | "swap"; itemId: string }
+  | { type: "display" | "donate" | "return" | "swap"; itemId: string }
   | { type: "trade"; itemId: string; supply: MuseumSupply };
 
 type MuseumInventory = { museum: MuseumState; inventory: Record<string, number>; sandDollars: number };
@@ -94,13 +96,19 @@ export function updateMuseum(state: MuseumInventory, action: MuseumAction, day: 
   const { name } = ITEMS[id];
   const count = inventory[id] || 0;
   const displayed = museum.displayed.includes(id);
+  const restoredAntique = RESTORED_ANTIQUE_IDS.includes(id);
+  if (action.type === "donate") {
+    if (!restoredAntique || !count || displayed) return null;
+    return change({ museum: { ...museum, displayed: [...museum.displayed, id] }, inventory: { ...inventory, [id]: count - 1 } },
+      `Barnaby added your ${name} to the Antiques Case.`);
+  }
   if (action.type === "display") {
-    if (!count || displayed) return null;
+    if (restoredAntique || !count || displayed) return null;
     return change({ museum: { ...museum, displayed: [...museum.displayed, id] }, inventory: { ...inventory, [id]: count - 1 } },
       `${name} is now on display.`);
   }
   if (action.type === "return") {
-    if (!displayed) return null;
+    if (restoredAntique || !displayed) return null;
     return change({ museum: { ...museum, displayed: museum.displayed.filter(item => item !== id) }, inventory: { ...inventory, [id]: count + 1 } },
       `${name} was returned to your inventory.`);
   }

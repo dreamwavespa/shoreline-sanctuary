@@ -1,3 +1,5 @@
+import { RESTORATION_PROJECTS, restoredAntiqueId } from "./antique-restoration";
+
 export type ItemCategory = "shell" | "glass" | "pearl" | "raw" | "trash" | "special" | "food" | "decor";
 
 export interface ItemDef {
@@ -1198,4 +1200,11 @@ export function isOrangePearlUnlocked(now = new Date()): boolean {
 
 function withOrangePearl(pool: { id: string; weight: number }[], weight: number) {
   return isOrangePearlUnlocked() ? [...pool, { id: "pearl-orange", weight }] : pool;
+}
+
+// Restored copies keep their own inventory counts, separate from salvage finds.
+for (const project of RESTORATION_PROJECTS) {
+  const original = ITEMS[project.id];
+  const id = restoredAntiqueId(project.id);
+  ITEMS[id] = { ...original, id, name: `Restored ${project.name}`, category: "special" };
 }

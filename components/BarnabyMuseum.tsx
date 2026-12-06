@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
+import { LANTERN_PROJECT_ID, RESTORATION_PROJECTS, restoredAntiqueId } from "@/lib/antique-restoration";
+import { CabinLanternArtwork, SalvageArtwork } from "./AntiqueRestorationArtwork";
 import { FOSSIL, MUSEUM_CASES, MUSEUM_KEY, MUSEUM_SUPPLIES, hasMuseumSpare, museumFindHint, museumSwapOffer, type MuseumAction } from "@/lib/museum";
 import { shorelineDayKey } from "@/lib/shoreline-day";
 import { useGame } from "@/lib/store";
@@ -21,6 +23,54 @@ const caseBounds: Record<string, [number, number, number, number]> = {
 };
 
 const card = "rounded-xl border border-amber-200 bg-white p-4";
+
+function RestoredAntiqueExhibit({ project }: { project: typeof RESTORATION_PROJECTS[number] }) {
+  const { play } = useGame();
+  const [lanternLit, setLanternLit] = useState(false);
+  const [locketOpen, setLocketOpen] = useState(false);
+  const [bellRings, setBellRings] = useState(0);
+  const isLantern = project.id === LANTERN_PROJECT_ID;
+  return (
+    <div className="mt-2">
+      <div className="w-full max-w-32">
+        {isLantern ? <CabinLanternArtwork state={lanternLit ? "lit" : "unlit"} /> : <SalvageArtwork project={project} restored />}
+      </div>
+      {isLantern && (
+        <>
+          <button type="button" className={button} onClick={() => {
+            if (!lanternLit) play("cabinLanternMatch", 0.65);
+            setLanternLit(!lanternLit);
+          }}>{lanternLit ? "Put out lantern" : "Light lantern"}</button>
+          <p role="status" className="sr-only">{lanternLit ? "The lantern is lit." : "The lantern is out."}</p>
+        </>
+      )}
+      {project.id === "salvage-ships-bell" && (
+        <>
+          <button type="button" className={button} onClick={() => {
+            play("shipsBellRing", 0.55);
+            setBellRings((rings) => rings + 1);
+          }}>Ring ship’s bell</button>
+          <p role="status" className="sr-only">{bellRings > 0 && `The ship’s bell rings. Ring ${bellRings}.`}</p>
+        </>
+      )}
+      {project.id === "locket" && (
+        <>
+          <button type="button" className={button} aria-expanded={locketOpen} aria-controls="museum-locket-reveal" onClick={() => setLocketOpen(!locketOpen)}>
+            {locketOpen ? "Close locket" : "Open locket"}
+          </button>
+          <div id="museum-locket-reveal" role="status">
+            {locketOpen && (
+              <>
+                <Image src="/images/Cottage/open-antique-locket.webp" alt="" width={160} height={160} unoptimized />
+                <p>A pressed pink beach rose and a tiny green leaf rest inside the locket.</p>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export function BarnabyCoveVisit() {
   const { state, barnabyMuseumAction } = useGame();
@@ -92,7 +142,7 @@ export default function BarnabyMuseum({ onBack }: { onBack: () => void }) {
 
   const act = (action: MuseumAction) => {
     setMessage(barnabyMuseumAction(action) ?? "Barnaby couldn’t complete that action. Check what’s in your inventory or on display.");
-    if (action.type === "trade" || action.type === "swap" || action.type === "rub") status.current?.focus();
+    if (action.type === "trade" || action.type === "swap" || action.type === "rub" || action.type === "donate") status.current?.focus();
   };
 
   return (
@@ -133,24 +183,39 @@ export default function BarnabyMuseum({ onBack }: { onBack: () => void }) {
               const missing = ids.filter(id => !available.includes(id) && museumFindHint(id));
               return (
                 <section key={name} aria-label={`${name} collection`} className={card}>
-                  <p className="mb-3">{ids.filter(id => museum.displayed.includes(id)).length} on display. You can take a treasure back whenever you need it.</p>
+                  <p className="mb-3">{ids.filter(id => museum.displayed.includes(id)).length} on display. {name === "Antiques"
+                      ? "Restored donations stay in the museum. You can take back antiques you lent for display."
+                      : "You can take a treasure back whenever you need it."}</p>
                   {available.length === 0 && <p>Bring Barnaby a find to start this case.</p>}
                   <ul className="space-y-3">
                     {available.map(id => {
                       const item = ITEMS[id];
                       const onDisplay = museum.displayed.includes(id);
+                      const restoredProject = RESTORATION_PROJECTS.find((project) => restoredAntiqueId(project.id) === id);
                       return (
                         <li key={id} className="flex items-start gap-3 rounded-xl bg-amber-50 p-3">
                           {item.isEmoji ? <span aria-hidden="true" className="text-3xl">{item.icon}</span> :
                             <Image src={item.icon} alt="" width={56} height={56} unoptimized className="object-contain" />}
                           <div>
                             <h3 className="font-bold">{item.name}</h3>
-                            <p>{onDisplay ? "On display" : "Ready to display"} · {inventory[id] || 0} in your inventory</p>
+                            <p>{onDisplay ? "On display" : restoredProject ? "Ready to donate" : "Ready to display"} · {inventory[id] || 0} in your inventory</p>
                             {item.artDescription && <p>{item.artDescription}</p>}
                             {museumFindHint(id) && <p>{museumFindHint(id)}</p>}
-                            <button type="button" className={`mt-2 ${button}`} onClick={() => act({ type: onDisplay ? "return" : "display", itemId: id })}>
-                              {onDisplay ? `Take back ${item.name}` : `Display ${item.name}`}
-                            </button>
+                            {restoredProject ? (
+                              onDisplay ? <RestoredAntiqueExhibit project={restoredProject} /> : (
+                                <details className="mt-2">
+                                  <summary className="min-h-11 cursor-pointer py-2 font-semibold">Offer {item.name} to Barnaby</summary>
+                                  <p className="mb-2">Barnaby will keep one copy in the Antiques Case.</p>
+                                  <button type="button" className={button} onClick={() => act({ type: "donate", itemId: id })}>
+                                    Donate {item.name} to museum
+                                  </button>
+                                </details>
+                              )
+                            ) : (
+                              <button type="button" className={`mt-2 ${button}`} onClick={() => act({ type: onDisplay ? "return" : "display", itemId: id })}>
+                                {onDisplay ? `Take back ${item.name}` : `Display ${item.name}`}
+                              </button>
+                            )}
                           </div>
                         </li>
                       );
