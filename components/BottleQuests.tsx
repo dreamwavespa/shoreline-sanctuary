@@ -75,7 +75,10 @@ export default function BottleQuests() {
         <section aria-labelledby="bottle-pen-heading" className="my-3 rounded-2xl bg-amber-50 p-4 text-stone-900">
           <h2 id="bottle-pen-heading" className="font-serif text-xl font-bold">Messages from Shoreline</h2>
           {state.inventory[SEASHELL_PEN] ? <>
-            <p className="my-2">Your Seashell Pen is ready at the pavilion.</p>
+            <div className="my-2 flex items-center gap-3">
+              <Image src={ITEMS[SEASHELL_PEN].icon} alt={ITEMS[SEASHELL_PEN].artDescription || ITEMS[SEASHELL_PEN].name} width={80} height={80} unoptimized />
+              <p>Your Seashell Pen is ready at the pavilion.</p>
+            </div>
             <button type="button" onClick={() => setMailOpen(true)} className="min-h-11 rounded-xl bg-teal-800 px-4 py-2 font-semibold text-white">Write a Message or Check for Replies</button>
           </> : <p className="mt-2">A note in the original bottle mentions a seashell pen. Search the beach near the tide line to find it.</p>}
         </section>

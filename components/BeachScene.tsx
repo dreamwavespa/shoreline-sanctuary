@@ -778,7 +778,7 @@ export default function BeachScene() {
           <button type="button" aria-label="Search near the tide line for the Seashell Pen"
             onClick={() => { findSeashellPen(); setPenFoundHere(true); }}
             className="absolute left-[65%] top-[88%] z-20 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-2xl shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-teal-900">
-            <span aria-hidden="true">🖋️</span>
+            <Image src={ITEMS[SEASHELL_PEN].icon} alt="" width={48} height={48} unoptimized className="h-11 w-11 object-contain" />
           </button>
         )}
         {penFoundHere && <p ref={penMessageRef} tabIndex={-1} className="absolute bottom-3 left-3 right-3 z-20 rounded-xl bg-amber-50 p-3 font-semibold text-stone-900">You found the Seashell Pen. Visit Bottles to write a message.</p>}

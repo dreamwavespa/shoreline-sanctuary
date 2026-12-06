@@ -820,7 +820,7 @@ export const ITEMS: Record<string, ItemDef> = {
   "shiny-soda-tab": { id: "shiny-soda-tab", name: "Shiny Soda Tab", category: "trash", icon: "🥫", isEmoji: true, rarity: "common", sfx: "sodaTab" },
   "driftwood-oar": { id: "driftwood-oar", name: "Weathered Driftwood Oar", category: "raw", icon: "🛶", isEmoji: true, rarity: "uncommon", sfx: "wood" },
   "sealed-frosted-bottle": { id: "sealed-frosted-bottle", name: "Sealed Frosted Bottle", category: "special", icon: "🍾", isEmoji: true, rarity: "uncommon", sfx: "bottleGlass" },
-  "seashell-pen": { id: "seashell-pen", name: "Seashell Pen", category: "special", icon: "🖋️", isEmoji: true, rarity: "uncommon", sfx: "shell" },
+  "seashell-pen": { id: "seashell-pen", name: "Seashell Pen", category: "special", icon: "/images/seashell-pen.webp", rarity: "uncommon", sfx: "shell", artDescription: "A pearly spiral shell tops a sea-glass green pen with a bronze nib." },
   "bottle-writing-paper": { id: "bottle-writing-paper", name: "Writing Paper", category: "raw", icon: "📄", isEmoji: true, rarity: "common", sfx: "bottleGlass" },
   "empty-glass-bottle": { id: "empty-glass-bottle", name: "Empty Frosted Glass Bottle", category: "raw", icon: "🍾", isEmoji: true, rarity: "common", sfx: "bottleGlass" },
   "bookmark-cozy-marshmallow": { id: "bookmark-cozy-marshmallow", name: "Cozy Coastal Bookmark: Toasted Marshmallow", category: "special", icon: "/images/bookmarks/cozy-marshmallow-bookmark.jpeg", rarity: "rare", sfx: "notebookPage", artDescription: "An illustrated tassel bookmark showing Marshmallow, the white lighthouse cat, beside the lighthouse with a perfectly toasted marshmallow, tea, a star chart, coastal stones, sea glass, and constellations." },
