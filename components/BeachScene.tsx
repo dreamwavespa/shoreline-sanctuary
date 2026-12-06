@@ -1,6 +1,7 @@
 "use client";
 
 import { SHORELINE_SUNRISE } from "@/lib/shoreline-day";
+import type { ChestKind } from "@/lib/shoreline-treasures";
 import { BEACH_SEAGULL } from "@/lib/shoreline-field-guides";
 import { useEffect, useRef, useState } from "react";
 
@@ -21,6 +22,28 @@ import KaiBuriedTreasure from "./KaiBuriedTreasure";
 import { localDateKey } from "@/lib/customSandArt";
 import MistyMoonlitExchange from "./MistyMoonlitExchange";
 import HutScene from "./HutScene";
+
+const beachChestTitles: Record<ChestKind, string> = {
+  day: "Daytime Treasure Chest",
+  night: "Nighttime Treasure Chest",
+};
+
+function BeachChestArt({ kind, open = false }: { kind: ChestKind; open?: boolean }) {
+  const description = kind === "day" ? "driftwood chest with brass bands" : "blue-gray chest with silver bands";
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-56 overflow-hidden">
+      <Image
+        src={versionedImage("/images/Beach/washed-up-treasure-chests.webp")}
+        alt={`${open ? "Open" : "Closed"} ${description}${open && kind === "night" ? " with softly glowing treasures" : ""}.`}
+        width={896}
+        height={896}
+        unoptimized
+        className="absolute h-[200%] w-[200%] max-w-none"
+        style={{ left: open ? "-100%" : 0, top: kind === "night" ? "-100%" : 0 }}
+      />
+    </div>
+  );
+}
 
 interface Spot {
   key: string;
@@ -627,7 +650,7 @@ export default function BeachScene() {
   const [penFoundHere, setPenFoundHere] = useState(false);
   const penMessageRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (penFoundHere) penMessageRef.current?.focus(); }, [penFoundHere]);
-  const [chestMessage, setChestMessage] = useState("");
+  const [openedChest, setOpenedChest] = useState<{ kind: ChestKind; message: string } | null>(null);
   const chestHeading = useRef<HTMLHeadingElement>(null);
   const beachChest = state.beachChest;
 
@@ -897,19 +920,21 @@ export default function BeachScene() {
       </div>
 
       <div className="px-4 py-4 space-y-3 bg-[#fbf3e3] pb-8">
-        {(beachChest || chestMessage) && (
+        {(beachChest || openedChest) && (
           <section aria-labelledby="beach-chest-heading" className="rounded-2xl bg-white/90 p-4 shadow-md ring-1 ring-amber-300">
             <h2 id="beach-chest-heading" ref={chestHeading} tabIndex={-1} className="font-bold text-amber-950">
-              {beachChest === "day" ? "Daytime Treasure Chest" : beachChest === "night" ? "Nighttime Treasure Chest" : "Beach Treasure"}
+              {beachChest ? beachChestTitles[beachChest] : openedChest ? beachChestTitles[openedChest.kind] : "Beach Treasure"}
             </h2>
-            <p role="status" className="text-sm text-amber-950">{chestMessage}</p>
+            {openedChest && <BeachChestArt kind={openedChest.kind} open />}
+            <p role="status" aria-atomic="true" className="text-sm text-amber-950">{openedChest?.message}</p>
             {beachChest && <>
+              <BeachChestArt kind={beachChest} />
               <p className="text-sm text-amber-950">A locked chest washed ashore. It will stay here until you open it.</p>
               {(state.inventory["winter-silver-snowflake-key"] || 0) > 0 ? (
                 <button type="button" className="mt-2 min-h-11 rounded-xl bg-teal-800 px-4 py-2 font-semibold text-white" onClick={() => {
                   const result = openBeachChest();
                   if (result) {
-                    setChestMessage(result);
+                    setOpenedChest({ kind: beachChest, message: result });
                     chestHeading.current?.focus();
                   }
                 }}>Open with a Silver Snowflake Key</button>
