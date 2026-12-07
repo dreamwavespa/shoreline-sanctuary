@@ -201,7 +201,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     if (id === CHRISTMAS_STOCKING) return false;
     if (id === ADVENT_STOCKING || id === HANDMADE_SNOWFLAKE_STOCKING) return slot === "fireplace-mantel" || slot.startsWith("shelf");
     if (id === "snappy-current-keepsake") return slot.startsWith("shelf");
-    if (isSnowBasket(id)) return slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf") || slot === "patio-table";
+    if (isSnowBasket(id)) return isTableSlot(slot) || slot.startsWith("shelf");
     if (isWallSlot(slot)) return !isArrangement(id) && isWallDecor(id);
     if (isPillowSlot(slot)) return !isArrangement(id) && isPillowDecor(id);
     if (isChairSlot(slot)) return !isArrangement(id) && isChairDecor(id);
