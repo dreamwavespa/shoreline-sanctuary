@@ -10,19 +10,23 @@ import { ARCHIE_BIRD, PATIO_BIRDS } from "@/lib/shoreline-field-guides";
 import { ARCHIE_GIFTS, ARCHIE_STORAGE_KEY, type ArchieGift } from "@/lib/archie";
 
 type Area = "inside" | "patio";
-const SNOW_BASKETS = [
-  {id:"snow-basket-small",name:"Small Everlasting Snowball Basket",required:3},
-  {id:"snow-basket-medium",name:"Medium Everlasting Snowball Basket",required:5},
-  {id:"snow-basket-large",name:"Large Everlasting Snowball Basket",required:8},
-] as const;
-const SNOW_BASKET_IMAGE = "/images/Winter/Snowman/Snowball_Basket.png";
+const SNOW_BASKETS = ["snow-basket-small", "snow-basket-medium", "snow-basket-large"];
+// Y coordinates mark the top of each shelf at the decoration's horizontal position.
+const SHELF_ANCHORS: Record<string, { day: number; night: number }> = {
+  "shelf1-left": { day: 20, night: 20 },
+  "shelf1-right": { day: 21.6, night: 22.1 },
+  "shelf2-left": { day: 26.7, night: 26.8 },
+  "shelf2-right": { day: 27.8, night: 28.1 },
+  "shelf3-left": { day: 34.2, night: 34.4 },
+  "shelf3-right": { day: 34.5, night: 34.7 },
+};
 const isSnowmanSlot = (id: string) => id === "hut-snowman" || id === "patio-snowman";
-const snowBasket = (id:string) => SNOW_BASKETS.find(b=>b.id===id);
+const isSnowBasket = (id: string) => SNOW_BASKETS.includes(id);
 
-function DisplayArt({ icon, name, isEmoji }: { icon: string; name: string; isEmoji?: boolean }) {
+function DisplayArt({ icon, name, isEmoji, onShelf }: { icon: string; name: string; isEmoji?: boolean; onShelf?: boolean }) {
   const [failed, setFailed] = useState(false);
-  if (isEmoji || !icon || failed) return <span aria-hidden="true" className="text-xl">{isEmoji ? icon : "🏺"}</span>;
-  return <img src={icon} alt="" onError={() => setFailed(true)} className="h-full w-full object-contain drop-shadow-md" />;
+  if (isEmoji || !icon || failed) return <span aria-hidden="true" className={onShelf ? "inline-flex h-full items-end text-xl leading-none" : "text-xl"}>{isEmoji ? icon : "🏺"}</span>;
+  return <img src={icon} alt="" onError={() => setFailed(true)} className={`h-full w-full object-contain drop-shadow-md ${onShelf ? "object-bottom" : ""}`} />;
 }
 const FLOWER_SHOP_ROOT = "/images/Flower shop/";
 const FLOWER_SHOP_ART: Record<string, string> = {
@@ -164,10 +168,9 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
   ];
   const isPatioSlot = (id: string) => id.startsWith("patio-");
   const activeSlots = slots.filter(slot => isPatioSlot(slot.id) === (area === "patio") && (!isSnowmanSlot(slot.id) || state.inventory[FOREVER_SNOWMAN] > 0));
-  const snowballTotal = ["small","medium","large"].reduce((n,size)=>n+(state.inventory["winter-everlasting-snowball-"+size]||0),0);
   const patioMatches = (slot: string, id: string) => {
     if (isSnowmanSlot(slot)) return id === FOREVER_SNOWMAN;
-    if (snowBasket(id)) return slot === "patio-table";
+    if (isSnowBasket(id)) return slot === "patio-table";
     const name = id + " " + (ITEMS[id]?.name || "");
     if (slot === "patio-fountain") return /fountain/i.test(name);
     if (slot === "patio-birdbath") return /bird.?bath/i.test(name);
@@ -188,7 +191,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
   const isDisplayFlower = (id: string) => id.startsWith("plant-") && /flower|rose/i.test(ITEMS[id]?.name || "") || id.startsWith("flower-") && /flower|rose|bouquet/i.test(ITEMS[id]?.name || "");
   // Only finished display objects belong on furniture; supplies and wearable crafts do not.
   const isSurfaceDecor = (id: string) => {
-    if (isArrangement(id) || snowBasket(id)) return true;
+    if (isArrangement(id) || isSnowBasket(id)) return true;
     const label = id + " " + (ITEMS[id]?.name || "");
     if (/curtain|boot|wading|glitter|pigment|powder|ingredient|fabric|ribbon|seed|flower.petal|paint.brush|rubber.duck|beach.ball|raft|umbrella|bag|hat|mitten|sweater|necklace|bracelet|earring|ring|pillow|cushion|chair|fountain|bird.?bath|wind.chime|painting|artwork|mirror|wall|canvas|portrait/i.test(label)) return false;
     return /vase|pottery|ceramic|plate|mug|cup|teapot|tea.set|snow.globe|snowglobe|sand.art|sand.bottle|bottle|candle|lamp|lantern|hourglass|crystal|sculpture|figurine|shell.chest|treasure.chest|decorative.bowl|flower.arrangement|flower.bouquet|salt.lamp/i.test(label);
@@ -198,7 +201,7 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     if (id === CHRISTMAS_STOCKING) return false;
     if (id === ADVENT_STOCKING || id === HANDMADE_SNOWFLAKE_STOCKING) return slot === "fireplace-mantel" || slot.startsWith("shelf");
     if (id === "snappy-current-keepsake") return slot.startsWith("shelf");
-    if (snowBasket(id)) return slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf") || slot === "patio-table";
+    if (isSnowBasket(id)) return slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf") || slot === "patio-table";
     if (isWallSlot(slot)) return !isArrangement(id) && isWallDecor(id);
     if (isPillowSlot(slot)) return !isArrangement(id) && isPillowDecor(id);
     if (isChairSlot(slot)) return !isArrangement(id) && isChairDecor(id);
@@ -206,13 +209,14 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
     return isSurfaceDecor(id);
   };
   const arrangementFor = (id: string) => state.flowerArrangements.find(a => "arrangement:" + a.id === id);
-  const decorName = (id: string) => snowBasket(id)?.name || (isArrangement(id) ? (arrangementFor(id)?.name || "Flower arrangement") : (ITEMS[id]?.name || id));
-  const decorIcon = (id: string) => snowBasket(id) ? SNOW_BASKET_IMAGE : isArrangement(id) ? (ITEMS[arrangementFor(id)?.vaseId || ""]?.icon || "") : (ITEMS[id]?.icon || "");
+  const decorName = (id: string) => (isArrangement(id) ? (arrangementFor(id)?.name || "Flower arrangement") : (ITEMS[id]?.name || id));
+  const decorIcon = (id: string) => isArrangement(id) ? (ITEMS[arrangementFor(id)?.vaseId || ""]?.icon || "") : (ITEMS[id]?.icon || "");
   const usedCount = (id: string, excluding?: string) => Object.entries(placements).filter(([slot, item]) => slot !== excluding && item === id).length;
   const ownedDecor = Object.entries(state.inventory).filter(([id, count]) =>
-    count > 0 && ITEMS[id] && (ITEMS[id].category === "decor" || id === "tidekeeper-vase" || id === "snappy-current-keepsake" || isDisplayFlower(id) || id.startsWith("flower-") || id.includes("painting") || id.includes("artwork"))
+    count > 0 && !isSnowBasket(id) && ITEMS[id] && (ITEMS[id].category === "decor" || id === "tidekeeper-vase" || id === "snappy-current-keepsake" || isDisplayFlower(id) || id.startsWith("flower-") || id.includes("painting") || id.includes("artwork"))
   ).map(([id, count]): [string, number] => [id, id === "snappy-current-keepsake" ? 1 : count])
     .sort((a, b) => ITEMS[a[0]].name.localeCompare(ITEMS[b[0]].name));
+  const basketOptions = selectedSlot ? SNOW_BASKETS.filter(id => slotAccepts(selectedSlot, id)) : [];
   const availableArrangements = state.flowerArrangements.filter(a => !usedCount("arrangement:" + a.id));
   const isFlowerSlot = (slot: string) => slot === "patio-planter" || slot === "coffee-table" || slot === "side-table" || slot.startsWith("shelf");
   const flowerOptions = Object.entries(state.inventory).filter(([id, count]) => count > 0 && isDisplayFlower(id) && ITEMS[id] && !id.includes("vase") && !id.includes("curtain"));
@@ -616,18 +620,19 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
             const id = placements[slot.id];
             const nightInterior = area === "inside" && night;
             const slotX = nightInterior ? ({"shelf1-left":22,"shelf1-right":34,"shelf2-left":22,"shelf2-right":34,"shelf3-left":22,"shelf3-right":34,"fireplace-mantel":17,"wall":86,"wall-left":86,"wall-right":90,"coffee-table":59,"side-table":98,"sofa-pillow-left":34,"sofa-pillow-right":49,"shell-chair":61} as Record<string, number>)[slot.id] ?? slot.x : slot.x;
-            const slotY = nightInterior ? ({"shelf1-left":23,"shelf1-right":24.5,"shelf2-left":30,"shelf2-right":30,"shelf3-left":36.5,"shelf3-right":36.5,"fireplace-mantel":59,"wall":38,"wall-left":29,"wall-right":46,"coffee-table":53,"side-table":62,"sofa-pillow-left":49,"sofa-pillow-right":49,"shell-chair":73} as Record<string, number>)[slot.id] ?? slot.y : slot.y;
+            const slotY = nightInterior ? ({"fireplace-mantel":59,"wall":38,"wall-left":29,"wall-right":46,"coffee-table":53,"side-table":62,"sofa-pillow-left":49,"sofa-pillow-right":49,"shell-chair":73} as Record<string, number>)[slot.id] ?? slot.y : slot.y;
             const daytimeAdjustments: Record<string, { x?: number; y?: number }> = {
-              "shelf1-left": { x: 21.5, y: 18.4 }, "shelf1-right": { x: 32, y: 19.3 },
-              "shelf2-left": { x: 21.5, y: 24.8 }, "shelf2-right": { x: 32, y: 26.1 },
-              "shelf3-left": { x: 21.5, y: 31.3 }, "shelf3-right": { x: 32, y: 31.6 },
+              "shelf1-left": { x: 21.5 }, "shelf1-right": { x: 32 },
+              "shelf2-left": { x: 21.5 }, "shelf2-right": { x: 32 },
+              "shelf3-left": { x: 21.5 }, "shelf3-right": { x: 32 },
               "wall": { x: 87, y: 38 }, "wall-left": { x: 86, y: 29 }, "wall-right": { x: 90, y: 46 },
               "fireplace-mantel": { x: 17, y: 59 },
               "sofa-pillow-left": { x: 31, y: 49 }, "sofa-pillow-right": { x: 45, y: 49 },
               "coffee-table": { x: 55.5, y: 49.7 }, "side-table": { x: 96, y: 64 },
             };
             const adjustedX = area === "inside" && !night ? (daytimeAdjustments[slot.id]?.x ?? slotX) : slotX;
-            const item = id && (isArrangement(id) || snowBasket(id) ? { id, name: decorName(id), icon: decorIcon(id), isEmoji: false } : ITEMS[id]);
+            const item = id && (isArrangement(id) ? { id, name: decorName(id), icon: decorIcon(id), isEmoji: false } : ITEMS[id]);
+            const shelfAnchor = SHELF_ANCHORS[slot.id]?.[night ? "night" : "day"];
             const slotCenterY = area === "inside" && !night ? (daytimeAdjustments[slot.id]?.y ?? slotY) : slotY;
             // Standalone vase art is centered in a shorter box than the bouquet art.
             const coffeeTableVase = slot.id === "coffee-table" && item && !isArrangement(item.id) && /\bvase\b/i.test(item.name);
@@ -636,8 +641,8 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
             const smallTableDecor = isTableSlot(slot.id) && /cup|mug|candle|teacup/i.test(item ? item.name : "");
             const decorWidth = item && isArrangement(item.id) && slot.id === "coffee-table" ? "16%" : isChairSlot(slot.id) ? "24%" : isPillowSlot(slot.id) ? "7.2%" : isWallSlot(slot.id) ? "12%" : smallTableDecor ? "7%" : isTableSlot(slot.id) ? "10%" : "9%";
             const decorHeight = item && isArrangement(item.id) && slot.id === "coffee-table" ? "14%" : isChairSlot(slot.id) ? "17%" : isPillowSlot(slot.id) ? "5.6%" : isWallSlot(slot.id) ? "10%" : smallTableDecor ? "7%" : isTableSlot(slot.id) ? "8%" : "6%";
-            return <button key={slot.id} type="button" onClick={() => openDecoration(slot.id)} aria-label={`${slot.name}, ${item ? item.name : slot.id === "patio-planter" ? (patioBoxFlowers.length ? `${patioBoxFlowers.length} flowers: ${patioBoxFlowers.map(flowerId => ITEMS[flowerId]?.name || flowerId).join(", ")}` : "no flowers yet") : "empty"}, decorate`} className="absolute z-10 flex items-center justify-center rounded-md focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300" style={{ left: `calc(${adjustedX}% - ${snowmanSpot ? "16%" : area === "inside" ? decorWidth : "10%"} / 2)`, top: `calc(${adjustedY}% - ${snowmanSpot ? "16%" : area === "inside" ? decorHeight : "8%"} / 2)`, width: snowmanSpot ? "16%" : area === "inside" ? decorWidth : slot.id === "patio-fountain" ? "24%" : slot.id.startsWith("patio-chair") ? "22%" : slot.id === "patio-chime" ? "11%" : slot.id === "patio-planter" ? "23%" : isWallSlot(slot.id) ? "14%" : isChairSlot(slot.id) ? "22%" : isPillowSlot(slot.id) ? "11%" : slot.id === "side-table" && !night ? "8%" : isTableSlot(slot.id) ? "11%" : "10%", height: snowmanSpot ? "16%" : area === "inside" ? decorHeight : slot.id === "patio-fountain" ? "23%" : slot.id.startsWith("patio-chair") ? "20%" : slot.id === "patio-chime" ? "14%" : slot.id === "patio-planter" ? "12%" : isWallSlot(slot.id) ? "12%" : isChairSlot(slot.id) ? "21%" : isPillowSlot(slot.id) ? "9%" : slot.id === "side-table" && !night ? "7%" : isTableSlot(slot.id) ? "9%" : "6.5%" }}>
-              {(item || slot.id === "patio-planter") && <div className={area === "inside" && !night && slot.id === "shelf2-right" ? "h-[85%] w-[85%]" : "h-full w-full"}>{slot.id === "patio-planter" && !item ? <PatioFlowerBox flowers={patioBoxFlowers} /> : item && isArrangement(item.id) && arrangementFor(item.id) ? <ArrangementArt vaseIcon={item.icon} stems={arrangementFor(item.id)!.stems} name={item.name} /> : item && item.id === CRYSTAL_BOWL_ITEM && state.crystalBowl ? <CrystalBowlArt bowl={state.crystalBowl} /> : item ? <DisplayArt key={item.id} icon={item.icon} name={item.name} isEmoji={item.isEmoji} /> : null}</div>}
+            return <button key={slot.id} type="button" onClick={() => openDecoration(slot.id)} aria-label={`${slot.name}, ${item ? item.name : slot.id === "patio-planter" ? (patioBoxFlowers.length ? `${patioBoxFlowers.length} flowers: ${patioBoxFlowers.map(flowerId => ITEMS[flowerId]?.name || flowerId).join(", ")}` : "no flowers yet") : "empty"}, decorate`} className="absolute z-10 flex items-center justify-center rounded-md focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300" style={{ left: `calc(${adjustedX}% - ${snowmanSpot ? "16%" : area === "inside" ? decorWidth : "10%"} / 2)`, top: shelfAnchor !== undefined ? `calc(${shelfAnchor}% - ${decorHeight})` : `calc(${adjustedY}% - ${snowmanSpot ? "16%" : area === "inside" ? decorHeight : "8%"} / 2)`, width: snowmanSpot ? "16%" : area === "inside" ? decorWidth : slot.id === "patio-fountain" ? "24%" : slot.id.startsWith("patio-chair") ? "22%" : slot.id === "patio-chime" ? "11%" : slot.id === "patio-planter" ? "23%" : isWallSlot(slot.id) ? "14%" : isChairSlot(slot.id) ? "22%" : isPillowSlot(slot.id) ? "11%" : slot.id === "side-table" && !night ? "8%" : isTableSlot(slot.id) ? "11%" : "10%", height: snowmanSpot ? "16%" : area === "inside" ? decorHeight : slot.id === "patio-fountain" ? "23%" : slot.id.startsWith("patio-chair") ? "20%" : slot.id === "patio-chime" ? "14%" : slot.id === "patio-planter" ? "12%" : isWallSlot(slot.id) ? "12%" : isChairSlot(slot.id) ? "21%" : isPillowSlot(slot.id) ? "9%" : slot.id === "side-table" && !night ? "7%" : isTableSlot(slot.id) ? "9%" : "6.5%" }}>
+              {(item || slot.id === "patio-planter") && <div className={shelfAnchor !== undefined && !night && slot.id === "shelf2-right" ? "mt-auto h-[85%] w-[85%]" : "h-full w-full"}>{slot.id === "patio-planter" && !item ? <PatioFlowerBox flowers={patioBoxFlowers} /> : item && isArrangement(item.id) && arrangementFor(item.id) ? <ArrangementArt vaseIcon={item.icon} stems={arrangementFor(item.id)!.stems} name={item.name} /> : item && item.id === CRYSTAL_BOWL_ITEM && state.crystalBowl ? <CrystalBowlArt bowl={state.crystalBowl} /> : item ? <DisplayArt key={item.id} icon={item.icon} name={item.name} isEmoji={item.isEmoji} onShelf={shelfAnchor !== undefined} /> : null}</div>}
               <span className="sr-only">{slot.name}</span>
             </button>;
           })}
@@ -750,6 +755,16 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
             <button type="button" onClick={() => { savePatioBoxFlowers([]); setAnnouncement("Patio flower box cleared."); }} className="min-h-11 rounded-lg border p-2">Remove All Flowers</button>
           </div>}
           <p className="mt-2 text-sm">Choose an owned decoration:</p>
+          {basketOptions.length > 0 && <fieldset className="mt-2 rounded-lg border p-2">
+            <legend className="font-semibold">Everlasting Snowball Baskets</legend>
+            {basketOptions.map(id => {
+              const count = state.inventory[id] || 0;
+              const available = Math.max(0, count - usedCount(id, selectedSlot));
+              return <button key={id} type="button" disabled={available === 0} onClick={() => place(id)} className="mb-1 block min-h-11 w-full rounded-lg border border-slate-300 p-2 text-left text-teal-950 disabled:opacity-50">
+                {ITEMS[id].name} ({count ? `available: ${available}` : "craft in the Workshop"})
+              </button>;
+            })}
+          </fieldset>}
           <div className="mt-2 max-h-52 overflow-y-auto">
             {ownedDecor.filter(([id]) => slotAccepts(selectedSlot, id) && !(selectedSlot === "patio-planter" && isDisplayFlower(id))).map(([id, count]) => {
               const available = Math.max(0, count - usedCount(id, selectedSlot));
@@ -758,9 +773,6 @@ export default function HutScene({ onClose }: { onClose: () => void }) {
                 {moveSnowman ? "Move Forever Snowman here" : `${ITEMS[id].name} (available: ${available})`}
               </button>;
             })}
-            {SNOW_BASKETS.filter(b=>slotAccepts(selectedSlot,b.id)).map(b=><button key={b.id} type="button" disabled={(state.inventory[b.id]||0)<=usedCount(b.id,selectedSlot)} onClick={()=>place(b.id)} className="mb-1 block min-h-11 w-full rounded-lg border border-slate-300 p-2 text-left text-teal-950 disabled:opacity-50">
-              {b.name} — crafted: {state.inventory[b.id]||0}, available: {Math.max(0,(state.inventory[b.id]||0)-usedCount(b.id,selectedSlot))}. Craft in the Workshop.
-            </button>)}
             {isFlowerSlot(selectedSlot) && availableArrangements.map(a => <button key={a.id} type="button" onClick={() => place("arrangement:" + a.id)} className="mb-1 block min-h-11 w-full rounded-lg border border-slate-300 p-2 text-left text-teal-950">Flower arrangement: {a.name}</button>)}
             {isFlowerSlot(selectedSlot) && state.flowerArrangements.filter(a => usedCount("arrangement:" + a.id) > 0).map(a => <p key={a.id} className="text-sm">{a.name}: displayed at {slots.find(s => placements[s.id] === "arrangement:" + a.id)?.name || "another spot"}</p>)}
             {ownedDecor.length === 0 && availableArrangements.length === 0 && <p>No available decorations in inventory yet.</p>}
