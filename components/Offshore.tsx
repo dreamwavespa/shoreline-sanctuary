@@ -56,6 +56,16 @@ const TUMBLING_POUCHES=[
 {id:'rare-shimmering-stone-pouch',name:'Rare Shimmering Stone Pouch',price:25}
 ] as const;
 const TUMBLED_NAMES:Record<string,string>={"coastal-white":"Coastal White Pebble","sea-blue":"Sea Blue Pebble","sunset-pink":"Sunset Pink Pebble","clear-quartz":"Tumbled Clear Quartz","ocean-jasper":"Tumbled Ocean Jasper","amethyst":"Tumbled Amethyst","moonstone":"Tumbled Moonstone","rainbow-fluorite":"Tumbled Rainbow Fluorite"};
+const WALTER_STATIONS = [
+  { id: 'still', label: 'Copper Still', x: 34, y: 51 },
+  { id: 'crystals', label: 'Crystal Shelf', x: 81, y: 29 },
+  { id: 'worry', label: 'Worry Stones', x: 57, y: 67 },
+  { id: 'barrel', label: 'Tumbling Barrel', x: 27, y: 83 },
+  { id: 'pouches', label: 'Stone Pouches', x: 83, y: 84 },
+  { id: 'gear', label: 'Dive Gear', x: 88, y: 55 },
+] as const;
+type WalterStation = typeof WALTER_STATIONS[number]['id'];
+
 function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock'; onClose: () => void; onMusicChange?: (track: string | null) => void }) {
   const { state, lastToast, markVillagerEncounter, offshoreAction, buyFromSeaweed, play, giftVillager, admitBabyFish, releaseAquariumFish, careForAquariumFish, openShelbyRescueSeedPacket } = useGame(); const [message, setMessage] = useState({ text: '', revision: 0 }); const [area, setArea] = useState('lab'); const [chamber, setChamber] = useState(1); const [uv, setUv] = useState(false); const [photoPreview, setPhotoPreview] = useState<number | null>(null);
   const aquariumCareDay = useShorelineDay();
@@ -82,8 +92,19 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
   useEffect(() => { if (kind !== 'dock') return; const update = () => { const hour = new Date().getHours(); setDockNight(hour >= 19 || hour < 6); }; update(); const interval = window.setInterval(update, 60000); return () => window.clearInterval(interval); }, [kind]);
   const labSpotTrigger = useRef<HTMLButtonElement | null>(null);
   const labDialog = useRef<HTMLDivElement>(null);
-  const closeLabSpot = () => { setLabSpot(null); window.setTimeout(() => labSpotTrigger.current?.focus(), 0); };
+  const closeLabSpot = () => { setLabSpot(null); setWalterStation(null); setStoneSound(null); window.setTimeout(() => labSpotTrigger.current?.focus(), 0); };
   useEffect(() => { if (kind === 'lab' && labSpot) labDialog.current?.focus(); }, [kind, labSpot]);
+  const [walterStation, setWalterStation] = useState<WalterStation | null>(null);
+  const walterStations = useRef<Partial<Record<WalterStation, HTMLButtonElement | null>>>({});
+  const walterHeading = useRef<HTMLHeadingElement>(null);
+  const returnToWalterRaft = () => {
+    setWalterStation(null);
+    setStoneSound(null);
+    if (walterStation) window.requestAnimationFrame(() => walterStations.current[walterStation]?.focus());
+  };
+  useEffect(() => {
+    if (walterStation) walterHeading.current?.focus();
+  }, [walterStation]);
   const [stoneSound,setStoneSound]=useState<string|null>(null);
   const [tumblingNow,setTumblingNow]=useState(()=>Date.now());
   useEffect(()=>{if(!state.offshore.tumblingBatch)return;const timer=setInterval(()=>setTumblingNow(Date.now()),1000);return ()=>clearInterval(timer);},[state.offshore.tumblingBatch?.readyAt]);
@@ -122,7 +143,7 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
         {spot:"return",label:"Return to Cove",x:50,y:94,w:55,h:9}
       ] as const).map(({spot,label,x,y,w,h}) => <button key={spot} ref={spot === "luxury" ? luxuryBoat : undefined} type="button" aria-label={label} title={label} onClick={(event) => { if (spot === 'return') onClose(); else { dockSpotTrigger.current = event.currentTarget; if (spot === 'shelby' && getScheduleStatus('shelby').available) markVillagerEncounter('shelby'); setDockSpot(spot); } }} className="absolute rounded-xl border-2 border-transparent bg-transparent focus-visible:border-white focus-visible:bg-teal-900/40 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300" style={{left:`${x}%`,top:`${y}%`,width:`${w}%`,height:`${h}%`,transform:"translate(-50%, -50%)"}} />)}
     </div>}
-    {kind === 'lab' && <div className="relative mx-auto w-full min-w-0 max-w-[680px] overflow-hidden" aria-label="Waverly's illustrated marine laboratory">
+    {kind === 'lab' && <div className="relative mx-auto w-full min-w-0 max-w-[680px] overflow-hidden" aria-label="Waverly's illustrated marine laboratory" inert={labSpot === 'walter'}>
       <Image src="/images/Reef/Research-lab-background..PNG" alt="Cozy underwater marine lab with research desk, central nursery aquarium, field guide, rare shell shelves, specimen cabinet and crystal cave entrance." width={1024} height={1536} unoptimized className="block h-auto w-full" />
       <div aria-hidden="true" className="pointer-events-none absolute" style={{left:"43%",top:"18%",width:"24%",height:"21%"}}><Image src="/images/Reef/Waverly-portrait.PNG" alt="" width={600} height={850} unoptimized className="h-full w-full object-contain object-bottom drop-shadow-lg" /></div>
       {([
@@ -137,8 +158,8 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
     </div>}
     {kind === "lab" && AQUARIUM_SPECIES.every(species => state.discoveredAquariumFish.includes(species.id)) && !labSpot && <button type="button" className={`${button} mx-3`} onClick={(event) => openLabSpot('observatory', event.currentTarget)}>Visit Waverly's Ocean Observatory — Collection Complete</button>}
     {kind === "lab" && !labSpot && <button type="button" className={`${button} mx-3`} onClick={onClose}>Return to Reef</button>}
-    {(kind === 'lab' ? !!labSpot : !!dockSpot) && <div ref={kind === 'lab' ? labDialog : undefined} role="dialog" aria-modal={true} aria-label={kind === 'lab' ? ({waverly:"Waverly's Research Desk",aquarium:"Nursery Aquarium",guide:"Reef Fish Field Guide",shells:"Rare Shell Collection",caves:"Crystal Caves",cabinet:"Specimen Cabinet",walter:"Walter's Raft",observatory:"Ocean Observatory"}[labSpot || ''] || 'Marine Lab Activity') : ({sail:'White Sailboat',raft:'Salvage Raft',counter:"Seaweed's Pier Counter",album:'Wildlife Photo Album',shelby:"Shelby's Boat",luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock Activity')} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') { if (kind === 'lab') closeLabSpot(); else closeDockSpot(); } }} className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/85 p-3 sm:p-8"><div className="mx-auto max-w-[780px] space-y-4 rounded-2xl bg-teal-50 p-4 text-slate-900 shadow-2xl">{kind === 'dock' && <button type="button" className={button} onClick={closeDockSpot}>Close and return to Cove Dock</button>}{kind === 'lab' && <button type="button" className={button} onClick={closeLabSpot}>Close activity and return to Marine Lab</button>}
-    <h3 ref={heading} tabIndex={-1} className="text-xl font-bold focus:outline-none">{kind === 'dock' ? ({sail:'White Sailboat',raft:'Inshore Salvage Raft',counter:'Seaweed’s Pier Counter',album:'Maeve’s Wildlife Album',shelby:'Shelby’s Boat',luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock') : 'Marine Lab & The Benthic Pocket'}</h3><p>Wallet: {state.sandDollars} Sand Dollars</p><p role="status" aria-live="polite" aria-atomic="true" className="rounded-xl bg-teal-50 p-3"><span key={message.revision}>{dockSpot === 'shelby' ? lastToast || '' : message.text || 'Choose an activity. There are no timed controls.'}</span></p>
+    {(kind === 'lab' ? !!labSpot : !!dockSpot) && <div ref={kind === 'lab' ? labDialog : undefined} role="dialog" aria-modal={true} aria-label={kind === 'lab' ? ({waverly:"Waverly's Research Desk",aquarium:"Nursery Aquarium",guide:"Reef Fish Field Guide",shells:"Rare Shell Collection",caves:"Crystal Caves",cabinet:"Specimen Cabinet",walter:"Walter's Raft",observatory:"Ocean Observatory"}[labSpot || ''] || 'Marine Lab Activity') : ({sail:'White Sailboat',raft:'Salvage Raft',counter:"Seaweed's Pier Counter",album:'Wildlife Photo Album',shelby:"Shelby's Boat",luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock Activity')} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') { if (labSpot === 'walter' && walterStation) returnToWalterRaft(); else if (kind === 'lab') closeLabSpot(); else closeDockSpot(); } }} className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/85 p-3 sm:p-8"><div className="mx-auto max-w-[780px] space-y-4 rounded-2xl bg-teal-50 p-4 text-slate-900 shadow-2xl">{kind === 'dock' && <button type="button" className={button} onClick={closeDockSpot}>Close and return to Cove Dock</button>}{kind === 'lab' && <button type="button" className={button} onClick={closeLabSpot}>Close activity and return to Marine Lab</button>}
+    <h3 ref={heading} tabIndex={-1} className="text-xl font-bold focus:outline-none">{kind === 'dock' ? ({sail:'White Sailboat',raft:'Inshore Salvage Raft',counter:'Seaweed’s Pier Counter',album:'Maeve’s Wildlife Album',shelby:'Shelby’s Boat',luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock') : labSpot === 'walter' ? "Walter’s Raft" : 'Marine Lab & The Benthic Pocket'}</h3><p>Wallet: {state.sandDollars} Sand Dollars</p><p role="status" aria-live="polite" aria-atomic="true" className="rounded-xl bg-teal-50 p-3"><span key={message.revision}>{dockSpot === 'shelby' ? lastToast || '' : message.text || 'Choose an activity. There are no timed controls.'}</span></p>
     {kind === 'dock' ? <>
       {dockSpot === 'counter' && <RetreatPostcardMail />}
       {dockSpot === 'fishing' && <DocksideFishing night={dockNight} />}
@@ -208,8 +229,51 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
     }}>Give Waverly {name} ({have} available)</button>;
   })}
 </section><button type="button" className={button} disabled={!count('mystery-liquid')} onClick={() => act({type:'test'})}>Test Mystery Liquid · Earn 3 Sand Dollars</button><p>Find samples during the dock’s raft voyages. Existing sealed bottle messages still open in your bucket.</p></section>}{labSpot === 'aquarium' && <section className={card} aria-labelledby="aquarium-heading"><h4 id="aquarium-heading" className="font-bold">🐠 Waverly’s Nursery Aquarium</h4><div className="relative overflow-hidden rounded-xl"><Image src="/images/Waverly’s-aquarium.JPG" alt="Waverly’s nursery aquarium with coral, plants, rock shelters, and open swimming space for rescued baby reef fish." width={1200} height={800} unoptimized className="w-full object-cover" /><div aria-hidden="true" className="pointer-events-none absolute inset-0">{state.aquariumResidents.map((resident, index) => { const species = getAquariumSpecies(resident.speciesId); const stage = aquariumStage(resident); if (!species) return null; const positions = [{left:"18%",top:"42%"},{left:"42%",top:"55%"},{left:"67%",top:"38%"},{left:"78%",top:"63%"},{left:"30%",top:"70%"}]; const pos=positions[index%positions.length]; return <Image key={resident.id} src={species.imageSrc} alt="" width={180} height={180} unoptimized aria-hidden="true" className="absolute h-auto w-[18%] max-w-28 object-contain drop-shadow-md animate-bob" style={{...pos,transform:`translate(-50%, -50%) scale(${0.72 + Math.min(1, stage.progress/100)*0.38})`}} />; })}</div></div><p>The aquarium is reserved for baby fish discovered in the restored reef. Waverly raises them here until they are mature enough to return to the ocean.</p>{state.pendingBabyFishId && (()=>{const species=getAquariumSpecies(state.pendingBabyFishId);return species ? <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200"><p className="font-semibold">New arrival: {species.babyName}</p><p>Waverly has prepared the {species.habitat} habitat for this baby.</p><button type="button" className={button} onClick={()=>{if(admitBabyFish()) announce(`${species.babyName} is now safe in the nursery aquarium.`)}}>Bring Baby Fish to Waverly</button></div>:null})()}<div className="space-y-3" aria-label="Current aquarium residents">{state.aquariumResidents.length===0 && <p>No baby fish are being raised right now. Search the restored reef to find a suitable juvenile.</p>}{state.aquariumResidents.map(resident=>{const species=getAquariumSpecies(resident.speciesId);const stage=aquariumStage(resident);if(!species)return null;return <div key={resident.id} className="rounded-xl bg-cyan-50 p-3 ring-1 ring-cyan-200"><p className="font-semibold">{species.emoji} {species.name}</p><p>Growth stage: {stage.label}. Day {stage.age} of {species.daysToMature}. Habitat: {species.habitat}.</p><div role="progressbar" aria-label={`${species.name} growth`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={stage.progress} className="mt-2 h-2 overflow-hidden rounded-full bg-cyan-100"><div className="h-full bg-teal-600" style={{width:`${stage.progress}%`}} /></div><button type="button" className={`${button} mt-2`} disabled={!aquariumCareDay || checkedThisShorelineDay(state.aquariumCareDates[resident.id], aquariumCareDay)} onClick={()=>{const note=careForAquariumFish(resident.id); if(note) announce(`Waverly’s care note for ${species.name}: ${note}`)}}>{checkedThisShorelineDay(state.aquariumCareDates[resident.id], aquariumCareDay) ? "Care Check Complete Today" : "Feed & Observe Today"}</button>{stage.mature ? <><p className="mt-2">{species.adultNote}</p><button type="button" className={button} onClick={()=>{if(releaseAquariumFish(resident.id)) announce(`${species.name} is mature and has been released back into the restored reef.`)}}>Release to the Reef</button></>:<p className="mt-2 text-sm">Waverly will keep caring for this baby. Your daily care check resets at 6 a.m.</p>}</div>})}</div><p>Released species: {state.releasedAquariumFish.length}. The aquarium ambience plays while you visit Waverly’s lab.</p></section>}{labSpot === 'guide' && <section className={card} aria-labelledby="field-guide-heading"><h4 id="field-guide-heading" className="font-bold">📘 Waverly’s Reef Fish Field Guide</h4><p>{state.discoveredAquariumFish.length} of {AQUARIUM_SPECIES.length} species discovered. Undiscovered species remain listed so you can see what is still missing and which habitat to search.</p><div className="space-y-3">{AQUARIUM_SPECIES.map(species=>{const discovered=state.discoveredAquariumFish.includes(species.id);const raised=state.raisedAquariumFish.includes(species.id);const released=state.releasedAquariumFish.includes(species.id);return <article key={species.id} className={`rounded-xl p-3 ring-1 ${discovered ? "bg-cyan-50 ring-cyan-200" : "bg-slate-50 ring-slate-200"}`}><div className="flex items-center gap-3">{discovered ? <Image src={species.imageSrc} alt="" width={72} height={72} unoptimized className="h-16 w-16 object-contain" /> : <div aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-200 text-2xl">?</div>}<div><p className="font-semibold">{species.name} — {released ? "Released" : raised ? "Raised" : discovered ? "Discovered" : "Not Yet Found"}</p><p className="text-sm">Habitat: {species.habitat === "coral" ? "Coral & anemones" : species.habitat === "seagrass" ? "Seagrass" : species.habitat === "rocks" ? "Rock shelters" : "Open reef"} · Rarity: {species.rarity}</p></div></div>{discovered ? <p className="mt-2 text-sm">{raised ? species.careNote : "Waverly has identified this species. Bring a suitable baby to the nursery to unlock its care observations."}</p> : <p className="mt-2 text-sm">Search the {species.habitat === "coral" ? "coral and anemones" : species.habitat === "seagrass" ? "seagrass" : species.habitat === "rocks" ? "rock shelters" : "open reef"} to look for this species.</p>}</article>})}</div></section>}{labSpot === 'shells' && <section className={card} aria-labelledby="rare-shell-shelf-heading"><h4 id="rare-shell-shelf-heading" className="font-bold">🐚 Waverly’s Rare Shell Shelf</h4><p>Protected first-copy research rewards. These display specimens cannot be used in crafting; future duplicate shells from special activities can become normal crafting materials.</p><p>Unique species released: {new Set(state.releasedAquariumFish).size} of {AQUARIUM_SPECIES.length}.</p><div className="space-y-3">{AQUARIUM_SHELL_MILESTONES.map(shell=>{const displayed=state.rareShellDisplays.includes(shell.id);return <article key={shell.id} className={`rounded-xl p-3 ring-1 ${displayed ? "bg-amber-50 ring-amber-300" : "bg-slate-50 ring-slate-200"}`}><p className="font-semibold">{displayed ? "🐚 " : "○ "}{shell.name} — {displayed ? "Displayed" : `Release ${shell.releases} species`}</p><p className="text-sm">{shell.description}</p>{displayed && <p className="mt-1 text-xs font-semibold text-amber-900">Protected research specimen</p>}</article>})}</div></section>}</>}
-      {area === 'walter' && labSpot === 'walter' && <section className={card}><Art name="walter" alt="Walter the walrus rests under a striped awning beside his copper still and shelves of polished crystals." /><h4 className="font-bold">Walter · Arctic Artisan</h4><p>Patient and warm-hearted, Walter distills seawater and shapes crystals with the tips of his tusks.</p><p>Sea Water: {count('sea-water')} · Rough Enhydro: {count('rough-enhydro')} · Fluorite: {count('glowing-fluorite')}</p><div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={!count('sea-water')} onClick={() => act({type:'distill'})}>Distill 1 Sea Water → 1 Pure Water + 1 Sea Salt</button><button type="button" className={button} disabled={!count('rough-enhydro')} onClick={() => act({type:'polish',item:'rough-enhydro'})}>Polish 1 Rough Enhydro</button>{['walrus','dolphin'].map(animal => <button type="button" key={animal} className={button} disabled={!count('glowing-fluorite')} onClick={() => act({type:'carve',item:`crystal-${animal}`})}>Carve Crystal {animal} · 1 Fluorite</button>)}</div></section>}
-      {area === 'walter' && <section className={card} aria-labelledby="worry-heading"><h4 id="worry-heading" className="text-lg font-bold">Walter's Worry Stone Collection</h4>
+      {labSpot === 'walter' && <>
+        {walterStation ? (
+          <div className="space-y-3">
+            <button type="button" className={button} onClick={returnToWalterRaft}>Return to Walter’s Raft</button>
+            <h4 ref={walterHeading} tabIndex={-1} className="text-lg font-bold">
+              {WALTER_STATIONS.find(station => station.id === walterStation)?.label}
+            </h4>
+          </div>
+        ) : (
+          <section aria-label="Walter’s workshop scene">
+            <div className="relative overflow-hidden rounded-xl">
+              <Image src="/images/offshore/walter.jpg" alt="Walter rests beneath a striped awning, with a copper still to his left and polished crystals on the shelves to his right." width={1376} height={768} unoptimized className="block h-auto w-full" />
+              <Image src="/images/WorryStones/Tumbling-Barrel-Closed.png" alt="" width={300} height={220} unoptimized className="pointer-events-none absolute bottom-[14%] left-[19%] h-[29%] w-[16%] object-contain" />
+              {WALTER_STATIONS.map(({ id, label, x, y }) => (
+                <button
+                  key={id}
+                  ref={node => { walterStations.current[id] = node; }}
+                  type="button"
+                  onClick={() => {
+                    announce('');
+                    setWalterStation(id);
+                  }}
+                  className="absolute z-10 flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-white/80 bg-slate-950/85 px-1.5 text-center text-xs font-semibold leading-tight text-white shadow hover:bg-teal-900 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300 sm:px-3 sm:text-sm"
+                  style={{ left: `${x}%`, top: `${y}%`, maxWidth: id === 'gear' ? '23%' : '26%' }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {walterStation === 'still' && <section className={card} aria-label="Distill seawater">
+          <p>Sea Water: {count('sea-water')}</p>
+          <button type="button" className={button} disabled={!count('sea-water')} onClick={() => act({ type: 'distill' })}>Distill 1 Sea Water → 1 Pure Water + 1 Sea Salt</button>
+        </section>}
+        {walterStation === 'crystals' && <section className={card} aria-label="Polish and carve crystals">
+          <p>Rough Enhydro: {count('rough-enhydro')} · Fluorite: {count('glowing-fluorite')}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={button} disabled={!count('rough-enhydro')} onClick={() => act({ type: 'polish', item: 'rough-enhydro' })}>Polish 1 Rough Enhydro</button>
+            {['walrus', 'dolphin'].map(animal => <button type="button" key={animal} className={button} disabled={!count('glowing-fluorite')} onClick={() => act({ type: 'carve', item: `crystal-${animal}` })}>Carve Crystal {animal} · 1 Fluorite</button>)}
+          </div>
+        </section>}
+        <audio ref={stoneAudio} key={stoneSound || 'none'} src={stoneSound || undefined} preload="none" />
+      </>}
+      {labSpot === 'walter' && walterStation === 'worry' && <section className={card} aria-labelledby="worry-heading"><h4 id="worry-heading" className="text-lg font-bold">Walter's Worry Stone Collection</h4>
       <p>Bring Smooth Stones to identify, carve and polish. No daily limit. Smooth Stones: {count('raw-stone')}. Artisan Polish uses: {count('moonlit-artisan-polish')}.</p>
       <button className={button} type="button" disabled={!count('raw-stone')} onClick={()=>act({type:'worry-identify'})}>Identify one Smooth Stone</button>
       <p>Discovered {(o.worryDiscovered||[]).length} of 8 varieties. Finished {(o.worryCompleted||[]).length} of 8.</p>
@@ -221,9 +285,9 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
        <button className={button} type="button" disabled={!count('identified-stone-'+stone.id)} onClick={()=>{act({type:'worry-carve',stone:stone.id});playStoneSound('/audio/Walter-Stone-Carving-Short.mp3');}}>Carve {stone.name}</button>
        <button className={button} type="button" disabled={!count('carved-stone-'+stone.id)||!count('moonlit-artisan-polish')} onClick={()=>act({type:'worry-finish',stone:stone.id})}>Polish {stone.name}</button>
        {'audio' in stone && <button className={button} type="button" disabled={!count('worry-stone-'+stone.id)} onClick={()=>playStoneSound(stone.audio)}>Listen to {stone.name}</button>}
-      </article>)}</div><audio ref={stoneAudio} key={stoneSound||'none'} src={stoneSound||undefined} preload="none"/>
+      </article>)}</div>
       </section>}
-      {area === 'walter' && <section className={card} aria-labelledby="tumbler-heading">
+      {labSpot === 'walter' && walterStation === 'barrel' && <section className={card} aria-labelledby="tumbler-heading">
       <h4 id="tumbler-heading" className="text-lg font-bold">Walter's Stone Tumbling Barrel</h4>
       {(o.worryCompleted||[]).length<8 ? <p>Locked reward: finish all eight worry stone varieties to unlock the barrel. Progress: {(o.worryCompleted||[]).length} of 8.</p> : <>
       <p>Load six ordinary Pebbles and tumble them for 20 minutes. Collect a pouch to keep or sell to Seaweed. Pebbles available: {count('raw-pebbles')}.</p>
@@ -238,7 +302,10 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
        <Image src={ITEMS[o.lastTumblingReward]?.icon||''} alt="" width={120} height={120} unoptimized className="h-28 w-28 object-contain"/>
        <p>{ITEMS[o.lastTumblingReward]?.name}. {TUMBLING_POUCHES.find(p=>p.id===o.lastTumblingReward)?.price} Sand Dollars if sold to Seaweed.</p>
       </div>}
-      <h5 className="font-semibold">Your Sealed Stone Pouches</h5>
+      </>}
+      </section>}
+      {labSpot === 'walter' && walterStation === 'pouches' && <section className={card} aria-labelledby="stone-pouches-heading">
+      <h5 id="stone-pouches-heading" className="font-semibold">Your Sealed Stone Pouches</h5>
       <p>Open a pouch to keep its individual stones, or leave it sealed to sell to Seaweed. Opening consumes the pouch.</p>
       {TUMBLING_POUCHES.map(pouch=><div key={pouch.id} className="rounded-lg border p-2">
         <p>{pouch.name}: {count(pouch.id)} sealed. Seaweed price: {pouch.price} Sand Dollars.</p>
@@ -249,12 +316,11 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
       <p>{(o.tumbledStoneDiscovered||[]).length} of 8 stone varieties discovered.</p>
       <ul className="grid grid-cols-2 gap-2">{Object.entries(TUMBLED_NAMES).map(([id,name])=><li key={id} className="rounded-lg border p-2">{(o.tumbledStoneDiscovered||[]).includes(id)?<><Image src={ITEMS['tumbled-stone-'+id]?.icon||''} alt="" width={96} height={96} unoptimized className="h-20 w-20 object-contain"/><p>{name} — {count('tumbled-stone-'+id)} in inventory</p></>:<p>Undiscovered stone</p>}</li>)}</ul>
       <p>Possible results: Coastal Polished Pebble Pouch (65%, 8 Sand Dollars), Colorful Gemstone Pouch (25%, 15 Sand Dollars), Rare Shimmering Stone Pouch (10%, 25 Sand Dollars).</p>
-      </>}
       </section>}
       {area === 'caves' && labSpot === 'caves' && <section className={card}><h4 className="font-bold">The Benthic Pocket</h4>{state.blueprints.includes('map-underwater-crystal-cave') || count('map-underwater-crystal-cave') ? <p>Your treasure-chest cave map matches Waverly’s survey: the passage lies directly beneath the ship.</p> : <p>Waverly shares her survey of the caves beneath the ship. The treasure-chest cave map describes this same place.</p>}<label className="block">Choose a chamber<select className="block w-full rounded-lg border p-3" value={chamber} onChange={e => setChamber(Number(e.target.value))}><option value={1}>1 · The Luminous Arch</option><option value={2}>2 · The Siphon Trench</option><option value={3}>3 · The Abyssal Hearth</option></select></label><Art name={['arch','trench','hearth'][chamber-1]} alt={['Sunlight streams into an underwater cavern with pale mineral veins.','Cyan anemones glow along dark stone arches in the Siphon Trench.','Purple and blue crystals illuminate the deep Abyssal Hearth.'][chamber-1]} /><p>{['Basic diving gear required. Find Calcite and Rough Enhydro.','Weighted Belt & Deep Fins required. Find Sand-Included Quartz.','Fins, reserve tank, and UV torch required. Find Glowing Fluorite and the Tidal Heart.'][chamber-1]}</p><label className="flex items-center gap-3"><input type="checkbox" checked={uv} disabled={!count('uv-dive-torch')} onChange={e => setUv(e.target.checked)} />Switch on ultraviolet light {count('uv-dive-torch') ? '' : '(purchase torch first)'}</label>{uv && <p>The ultraviolet beam reveals vivid mineral fluorescence.</p>}<button type="button" className={button} onClick={() => act({type:'dive',chamber,uv})}>Explore Chamber and Collect a Specimen</button></section>}
       {area === 'cabinet' && labSpot === 'cabinet' && <section className={card}><Art name="cabinet" alt="A brass-trimmed specimen cabinet filled with colorful minerals in the research cabin." /><h4 className="font-bold">Waverly’s Specimen Cabinet · {o.cabinet.length}/5</h4>{SPECIMENS.map(id => <div key={id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2"><p>{ITEMS[id].name} · {o.cabinet.includes(id) ? 'Displayed' : `${count(id)} in inventory`}</p><button type="button" className={button} disabled={o.cabinet.includes(id) || !count(id)} onClick={() => act({type:'display',item:id})}>{id === 'tidal-heart' ? 'Gift Tidal Heart' : `Display ${ITEMS[id].name}`}</button></div>)}{o.cabinet.includes('tidal-heart') && <><Art name="heart" alt="The clear Tidal Heart crystal holds ancient water beneath a shaft of light." /><p>The final shelf is open. Waverly traces the trapped water to a northern current.</p><button type="button" className={button} onClick={() => act({type:'expedition'})}>View Northern Expedition Farewell</button></>}{o.expedition && <p>Maeve’s horn bids farewell as Seaweed delivers woolens. The ship heads toward ice and aurora skies. The winter adventure is still to come; Shoreline remains open to explore.</p>}</section>}
     </>}
-    {((kind === "dock" && dockSpot === 'counter') || labSpot === "walter") && <section className={card}><h4 className="font-bold">Seaweed’s Deep Dive Gear</h4><p>Permanent equipment, also available at Seaweed &amp; Salt.</p>{[['uv-dive-torch',25],['deep-fins',45],['reserve-tank',75]].map(([id,price]) => <button type="button" key={id} className={`${button} m-1`} disabled={!!count(String(id)) || state.sandDollars < Number(price)} onClick={() => buy(String(id))}>{ITEMS[id].name} · {count(String(id)) ? 'Owned' : `${price} Sand Dollars`}</button>)}</section>}
+    {((kind === "dock" && dockSpot === 'counter') || (labSpot === "walter" && walterStation === "gear")) && <section className={card}><h4 className="font-bold">Seaweed’s Deep Dive Gear</h4><p>Permanent equipment, also available at Seaweed &amp; Salt.</p>{[['uv-dive-torch',25],['deep-fins',45],['reserve-tank',75]].map(([id,price]) => <button type="button" key={id} className={`${button} m-1`} disabled={!!count(String(id)) || state.sandDollars < Number(price)} onClick={() => buy(String(id))}>{ITEMS[id].name} · {count(String(id)) ? 'Owned' : `${price} Sand Dollars`}</button>)}</section>}
   </div></div>}
   </div>;
 }
