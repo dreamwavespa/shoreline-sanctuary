@@ -13,6 +13,7 @@ import {
 } from "./bottleMail";
 import { ITEMS } from "./items";
 import { restoreAntiqueInventory } from "./antique-restoration";
+import { newYearCelebrationYear, newYearRewards, newYearWishKey } from "./new-year";
 import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HANDMADE_SNOWFLAKE_STOCKING, HOT_COCOA_PLUSHY, SNOWFLAKE_SHELL_CHARM, availableSnowflakeStockings, recordLighthouseStocking, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
@@ -574,6 +575,7 @@ interface Ctx {
   sendRetreatPostcard: (id: RetreatPostcardId, recipient: PostcardRecipient) => boolean;
   saveCrystalBowl: (bowl: CrystalBowl) => boolean;
   lighthouseStockingAction: (action: "leave" | "collect") => boolean;
+  grantNewYearWishes: (itemIds: readonly string[]) => string[];
   christmasStockingAction: (action: "hang" | "open") => boolean;
   craft: (recipeId: string, cost: { itemId: string; count: number }[]) => boolean;
   cook: (cost: { itemId: string; count: number }[], outputItemId: string, outputCount?: number) => boolean;
@@ -1547,6 +1549,25 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setState(previous => change(previous) ?? previous);
     play(action === "leave" ? "craftSuccess" : "sparkle");
     return true;
+  };
+
+  const grantNewYearWishes = (itemIds: readonly string[]) => {
+    const year = newYearCelebrationYear();
+    if (!hydrated || year === null) return [];
+    const key = newYearWishKey(year);
+    const rewards = newYearRewards(itemIds);
+    if (!rewards.length || stateRef.current.crafted.includes(key)) return [];
+    setState(previous => {
+      if (previous.crafted.includes(key)) return previous;
+      const inventory = { ...previous.inventory };
+      const notebookDiscovered = { ...previous.notebookDiscovered };
+      for (const id of rewards) {
+        inventory[id] = (inventory[id] || 0) + 1;
+        notebookDiscovered[id] = true;
+      }
+      return { ...previous, inventory, notebookDiscovered, crafted: [...previous.crafted, key] };
+    });
+    return rewards;
   };
 
   const christmasStockingAction = (action: "hang" | "open") => {
@@ -3608,6 +3629,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       sendRetreatPostcard,
       saveCrystalBowl,
       craft,
+      grantNewYearWishes,
       christmasStockingAction,
       lighthouseStockingAction,
       cook,

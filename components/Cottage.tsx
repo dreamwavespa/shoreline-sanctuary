@@ -14,6 +14,8 @@ import CoralieUnderwaterGarden from "./CoralieUnderwaterGarden";
 import CadenceNursery from "./CadenceNursery";
 import HalloweenCauldron from "./HalloweenCauldron";
 import ChristmasAdvent from "./ChristmasAdvent";
+import NewYearCelebration from "./NewYearCelebration";
+import { NEW_YEAR_TITLE, newYearCelebrationYear } from "@/lib/new-year";
 
 const MARELLA_OBSERVATIONS = [
   { id: "moon-halo", name: "Moon Halo", icon: "🌕", interpretation: "A silver ring around the moon. Marella says the sanctuary is holding a quiet promise.", reward: "star-sand" },
@@ -172,6 +174,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
   const sister = VILLAGERS[room.ownerId];
   const completedMosaics = COTTAGE_MOSAICS.filter((mosaic) => (state.inventory[mosaic.itemId] || 0) > 0);
   const month = new Date().getMonth();
+  const celebrationYear = newYearCelebrationYear();
   const nighttime = (() => { const hour = new Date().getHours(); return hour >= 19 || hour < 6; })();
 
   useEffect(() => {
@@ -231,7 +234,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
               <button type="button" onClick={() => setCadenceOpen(true)} aria-label="Visit Cadence's Nursery" className="absolute bottom-[3%] left-[35%] h-[19%] w-[30%] rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><span className="sr-only">Cadence's Nursery</span></button>
             </div>
           </div>
-          <button type="button" onClick={() => setSeasonalOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-amber-700 px-4 py-2 font-semibold text-white">{month === 9 ? "Halloween Cauldron" : month === 11 ? "Christmas Advent Tree" : month === 10 ? "Christmas Advent Tree opens December 1" : month === 3 ? "Spring Egg Hunt — coming soon" : month >= 5 && month <= 7 ? "Summer Campfire — coming soon" : "Seasonal Corner — coming soon"}</button>
+          <button type="button" onClick={() => setSeasonalOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-amber-700 px-4 py-2 font-semibold text-white">{celebrationYear !== null ? NEW_YEAR_TITLE : month === 9 ? "Halloween Cauldron" : month === 11 ? "Christmas Advent Tree" : month === 10 ? "Christmas Advent Tree opens December 1" : month === 3 ? "Spring Egg Hunt — coming soon" : month >= 5 && month <= 7 ? "Summer Campfire — coming soon" : "Seasonal Corner — coming soon"}</button>
           <button ref={notebookButtonRef} type="button" onClick={() => setNotebookOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-indigo-700 px-4 py-2 font-semibold text-white">Explorer's Notebook</button>
           <p className="px-4 text-sm text-amber-100" aria-live="polite">{bondedSisterCount}/4 sisters bonded. {currentLayer?.description || "Give a sister a loved gift to begin the cottage harmony."}</p>
         </div>
@@ -487,7 +490,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
           </ul>
         )}
       </dialog>
-      {seasonalOpen && <div role="dialog" aria-modal="true" aria-label="Seasonal Corner" className="fixed inset-0 z-50 overflow-y-auto bg-[#241a3d] p-4"><button type="button" onClick={() => setSeasonalOpen(false)} className="mb-4 min-h-11 rounded-xl bg-amber-100 px-4 py-2 font-bold text-indigo-950">Close Seasonal Corner</button>{month === 9 ? <HalloweenCauldron /> : month === 11 ? <ChristmasAdvent musicEnabled={adventMusicEnabled} onMusicChange={setAdventMusicEnabled} /> : <p className="text-amber-100">{month === 10 ? "The Christmas Advent Tree opens December 1." : "This seasonal activity is coming soon."}</p>}</div>}
+      {seasonalOpen && (celebrationYear !== null ? <NewYearCelebration year={celebrationYear} onClose={() => setSeasonalOpen(false)} /> : <div role="dialog" aria-modal="true" aria-label="Seasonal Corner" className="fixed inset-0 z-50 overflow-y-auto bg-[#241a3d] p-4"><button type="button" onClick={() => setSeasonalOpen(false)} className="mb-4 min-h-11 rounded-xl bg-amber-100 px-4 py-2 font-bold text-indigo-950">Close Seasonal Corner</button>{month === 9 ? <HalloweenCauldron /> : month === 11 ? <ChristmasAdvent musicEnabled={adventMusicEnabled} onMusicChange={setAdventMusicEnabled} /> : <p className="text-amber-100">{month === 10 ? "The Christmas Advent Tree opens December 1." : "This seasonal activity is coming soon."}</p>}</div>)}
       {notebookOpen && (
         <div ref={notebookDialogRef} role="dialog" aria-modal="true" aria-label="Sanctuary Explorer's Notebook" tabIndex={-1} className="fixed inset-0 z-50">
           <Notebook onClose={closeNotebook} />
