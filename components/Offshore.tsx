@@ -57,12 +57,12 @@ const TUMBLING_POUCHES=[
 ] as const;
 const TUMBLED_NAMES:Record<string,string>={"coastal-white":"Coastal White Pebble","sea-blue":"Sea Blue Pebble","sunset-pink":"Sunset Pink Pebble","clear-quartz":"Tumbled Clear Quartz","ocean-jasper":"Tumbled Ocean Jasper","amethyst":"Tumbled Amethyst","moonstone":"Tumbled Moonstone","rainbow-fluorite":"Tumbled Rainbow Fluorite"};
 const WALTER_STATIONS = [
-  { id: 'still', label: 'Copper Still', x: 34, y: 51 },
-  { id: 'crystals', label: 'Crystal Shelf', x: 81, y: 29 },
-  { id: 'worry', label: 'Worry Stones', x: 57, y: 67 },
-  { id: 'barrel', label: 'Tumbling Barrel', x: 27, y: 83 },
-  { id: 'pouches', label: 'Stone Pouches', x: 83, y: 84 },
-  { id: 'gear', label: 'Dive Gear', x: 88, y: 55 },
+  { id: 'still', label: 'Copper Still', x: 24, y: 22, width: 26, height: 23 },
+  { id: 'crystals', label: 'Crystal Shelf', x: 76, y: 23, width: 38, height: 19 },
+  { id: 'worry', label: 'Worry Stones', x: 26, y: 53, width: 39, height: 14 },
+  { id: 'barrel', label: 'Tumbling Barrel', x: 75, y: 54, width: 42, height: 22 },
+  { id: 'pouches', label: 'Stone Pouches', x: 24, y: 76, width: 37, height: 19 },
+  { id: 'gear', label: 'Dive Gear', x: 70, y: 77, width: 45, height: 23 },
 ] as const;
 type WalterStation = typeof WALTER_STATIONS[number]['id'];
 
@@ -111,6 +111,7 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
   const stoneAudio=useRef<HTMLAudioElement>(null);
   useEffect(()=>{if(stoneAudio.current){stoneAudio.current.volume=Math.max(0,Math.min(1,state.audio.master));}},[state.audio.master,stoneSound]);
   const playStoneSound=(src:string)=>{setStoneSound(src);setTimeout(()=>stoneAudio.current?.play().catch(()=>{}),0);};
+  const showWalterScene = labSpot === 'walter' && state.offshore.labAccess && walterStation === null;
   const musicTrack = labSpot === 'observatory' ? 'sunlitShallows' : area === 'caves' ? (chamber === 2 ? 'deepSeaEchoes' : 'crystalCavern') : area === 'cabinet' ? 'specimenCabinet' : 'marineLab';
   useEffect(() => { if (kind === 'lab') onMusicChange?.(musicTrack); }, [kind, musicTrack, onMusicChange]); useEffect(() => () => { onMusicChange?.(null); }, [onMusicChange]);
   const heading = useRef<HTMLHeadingElement>(null); useEffect(() => { heading.current?.focus(); }, []);
@@ -158,8 +159,8 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
     </div>}
     {kind === "lab" && AQUARIUM_SPECIES.every(species => state.discoveredAquariumFish.includes(species.id)) && !labSpot && <button type="button" className={`${button} mx-3`} onClick={(event) => openLabSpot('observatory', event.currentTarget)}>Visit Waverly's Ocean Observatory — Collection Complete</button>}
     {kind === "lab" && !labSpot && <button type="button" className={`${button} mx-3`} onClick={onClose}>Return to Reef</button>}
-    {(kind === 'lab' ? !!labSpot : !!dockSpot) && <div ref={kind === 'lab' ? labDialog : undefined} role="dialog" aria-modal={true} aria-label={kind === 'lab' ? ({waverly:"Waverly's Research Desk",aquarium:"Nursery Aquarium",guide:"Reef Fish Field Guide",shells:"Rare Shell Collection",caves:"Crystal Caves",cabinet:"Specimen Cabinet",walter:"Walter's Raft",observatory:"Ocean Observatory"}[labSpot || ''] || 'Marine Lab Activity') : ({sail:'White Sailboat',raft:'Salvage Raft',counter:"Seaweed's Pier Counter",album:'Wildlife Photo Album',shelby:"Shelby's Boat",luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock Activity')} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') { if (labSpot === 'walter' && walterStation) returnToWalterRaft(); else if (kind === 'lab') closeLabSpot(); else closeDockSpot(); } }} className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/85 p-3 sm:p-8"><div className="mx-auto max-w-[780px] space-y-4 rounded-2xl bg-teal-50 p-4 text-slate-900 shadow-2xl">{kind === 'dock' && <button type="button" className={button} onClick={closeDockSpot}>Close and return to Cove Dock</button>}{kind === 'lab' && <button type="button" className={button} onClick={closeLabSpot}>Close activity and return to Marine Lab</button>}
-    <h3 ref={heading} tabIndex={-1} className="text-xl font-bold focus:outline-none">{kind === 'dock' ? ({sail:'White Sailboat',raft:'Inshore Salvage Raft',counter:'Seaweed’s Pier Counter',album:'Maeve’s Wildlife Album',shelby:'Shelby’s Boat',luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock') : labSpot === 'walter' ? "Walter’s Raft" : 'Marine Lab & The Benthic Pocket'}</h3><p>Wallet: {state.sandDollars} Sand Dollars</p><p role="status" aria-live="polite" aria-atomic="true" className="rounded-xl bg-teal-50 p-3"><span key={message.revision}>{dockSpot === 'shelby' ? lastToast || '' : message.text || 'Choose an activity. There are no timed controls.'}</span></p>
+    {(kind === 'lab' ? !!labSpot : !!dockSpot) && <div ref={kind === 'lab' ? labDialog : undefined} role="dialog" aria-modal={true} aria-label={kind === 'lab' ? ({waverly:"Waverly's Research Desk",aquarium:"Nursery Aquarium",guide:"Reef Fish Field Guide",shells:"Rare Shell Collection",caves:"Crystal Caves",cabinet:"Specimen Cabinet",walter:"Walter's Raft",observatory:"Ocean Observatory"}[labSpot || ''] || 'Marine Lab Activity') : ({sail:'White Sailboat',raft:'Salvage Raft',counter:"Seaweed's Pier Counter",album:'Wildlife Photo Album',shelby:"Shelby's Boat",luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock Activity')} tabIndex={-1} onKeyDown={(e) => { if (e.key === 'Escape') { if (labSpot === 'walter' && walterStation) returnToWalterRaft(); else if (kind === 'lab') closeLabSpot(); else closeDockSpot(); } }} className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950/85 p-3 sm:p-8"><div className={`mx-auto rounded-2xl bg-teal-50 text-slate-900 shadow-2xl ${showWalterScene ? "max-w-[416px] space-y-2 p-2 sm:p-3" : "max-w-[780px] space-y-4 p-4"}`}>{kind === 'dock' && <button type="button" className={button} onClick={closeDockSpot}>Close and return to Cove Dock</button>}{kind === 'lab' && <button type="button" className={button} onClick={closeLabSpot}>{showWalterScene ? 'Back to Marine Lab' : 'Close activity and return to Marine Lab'}</button>}
+    <h3 ref={heading} tabIndex={-1} className="text-xl font-bold focus:outline-none">{kind === 'dock' ? ({sail:'White Sailboat',raft:'Inshore Salvage Raft',counter:'Seaweed’s Pier Counter',album:'Maeve’s Wildlife Album',shelby:'Shelby’s Boat',luxury:'Luxury Retreat Boat',fishing:'Dockside Fishing'}[dockSpot || ''] || 'Cove Dock') : labSpot === 'walter' ? "Walter’s Raft" : 'Marine Lab & The Benthic Pocket'}</h3>{!showWalterScene && <><p>Wallet: {state.sandDollars} Sand Dollars</p><p role="status" aria-live="polite" aria-atomic="true" className="rounded-xl bg-teal-50 p-3"><span key={message.revision}>{dockSpot === 'shelby' ? lastToast || '' : message.text || 'Choose an activity. There are no timed controls.'}</span></p></>}
     {kind === 'dock' ? <>
       {dockSpot === 'counter' && <RetreatPostcardMail />}
       {dockSpot === 'fishing' && <DocksideFishing night={dockNight} />}
@@ -240,22 +241,20 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
         ) : (
           <section aria-label="Walter’s workshop scene">
             <div className="relative overflow-hidden rounded-xl">
-              <Image src="/images/offshore/walter.jpg" alt="Walter rests beneath a striped awning, with a copper still to his left and polished crystals on the shelves to his right." width={1376} height={768} unoptimized className="block h-auto w-full" />
-              <Image src="/images/WorryStones/Tumbling-Barrel-Closed.png" alt="" width={300} height={220} unoptimized className="pointer-events-none absolute bottom-[14%] left-[19%] h-[29%] w-[16%] object-contain" />
-              {WALTER_STATIONS.map(({ id, label, x, y }) => (
+              <Image src="/images/offshore/walter-raft.webp" alt="Walter’s workshop on a wooden raft beneath a blue and cream striped awning." width={900} height={1350} unoptimized className="block h-auto w-full" />
+              {WALTER_STATIONS.map(({ id, label, x, y, width, height }) => (
                 <button
                   key={id}
                   ref={node => { walterStations.current[id] = node; }}
                   type="button"
+                  aria-label={label}
                   onClick={() => {
                     announce('');
                     setWalterStation(id);
                   }}
-                  className="absolute z-10 flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-white/80 bg-slate-950/85 px-1.5 text-center text-xs font-semibold leading-tight text-white shadow hover:bg-teal-900 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300 sm:px-3 sm:text-sm"
-                  style={{ left: `${x}%`, top: `${y}%`, maxWidth: id === 'gear' ? '23%' : '26%' }}
-                >
-                  {label}
-                </button>
+                  className="absolute min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 rounded-xl bg-transparent touch-manipulation focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300 [@media(hover:hover)]:hover:bg-white/15"
+                  style={{ left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` }}
+                />
               ))}
             </div>
           </section>
