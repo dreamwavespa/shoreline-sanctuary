@@ -7,6 +7,7 @@ import {
   newYearKeepsakeAvailable, type NewYearKeepsakeId,
 } from "@/lib/new-year";
 import { useGame } from "@/lib/store";
+import styles from "./NewYearKeepsake.module.css";
 
 type Place = "beach" | "cottage" | "grove" | "nursery" | "lighthouse" | "notebook";
 
@@ -22,6 +23,7 @@ export default function NewYearKeepsake({ id, place, className = "" }: {
   const hotspot = place === "beach" || place === "grove";
   const found = !!state.notebookDiscovered[id] || (state.inventory[id] ?? 0) > 0;
   const lantern = id === "new-year-sparkler-lantern";
+  const tea = id === "new-year-firework-tea";
   const hourglass = id === "new-year-tide-hourglass";
   const shore = !!state.questProgress[LANTERN_BY_THE_SHORE];
   const visible = found
@@ -53,9 +55,9 @@ export default function NewYearKeepsake({ id, place, className = "" }: {
 
   useEffect(() => {
     if (!effect) return;
-    const timer = window.setTimeout(() => setEffect(0), 1200);
+    const timer = window.setTimeout(() => setEffect(0), tea ? 2600 : 1500);
     return () => window.clearTimeout(timer);
-  }, [effect]);
+  }, [effect, tea]);
 
   if (!visible && !message && !(found && lantern && place === "cottage")) return null;
 
@@ -94,11 +96,17 @@ export default function NewYearKeepsake({ id, place, className = "" }: {
     <div className={`relative inline-flex flex-col items-start gap-1 text-sm ${className}`}>
       {visible && <button type="button" aria-label={label} onClick={interact}
         className="relative flex min-h-11 items-center gap-2 rounded-xl bg-slate-950/65 px-2 py-1 text-left text-white focus-visible:outline focus-visible:outline-amber-300">
-        <Image width={64} height={64} src={NEW_YEAR_ART + item.image} alt="" unoptimized
-          className="size-12 object-contain drop-shadow-lg sm:size-16" />
+        <span className={styles.artwork}>
+          <Image width={64} height={64} src={NEW_YEAR_ART + item.image} alt="" unoptimized
+            className="size-12 object-contain drop-shadow-lg sm:size-16" />
+          {effect > 0 && <span key={effect} aria-hidden="true"
+            className={lantern ? styles.sparkles : tea ? styles.bubbles : "pointer-events-none absolute -top-3 left-2 text-2xl text-amber-200 motion-safe:animate-bounce"}>
+            {lantern ? <><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span></>
+              : tea ? <><span /><span /><span /><span /><span /></>
+              : <>{item.ornament} {item.ornament} {item.ornament}</>}
+          </span>}
+        </span>
         {!hotspot && <span>{label}</span>}
-        {effect > 0 && <span key={effect} aria-hidden="true"
-          className="pointer-events-none absolute -top-3 left-2 text-2xl text-amber-200 motion-safe:animate-bounce">{item.ornament} {item.ornament} {item.ornament}</span>}
       </button>}
       {hourglass && visible && <audio ref={audio} src="/audio/listen-to-shell/waves.mp3" loop preload="none" />}
       {found && lantern && place === "cottage" && <button type="button" onClick={() => {
