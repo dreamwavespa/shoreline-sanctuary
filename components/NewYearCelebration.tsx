@@ -36,7 +36,7 @@ export default function NewYearCelebration({ year, onClose, seasonalEvent, onSea
     if (countdown === null || countdown === 0) return;
     const timer = window.setTimeout(() => {
       if (countdown === 1) {
-        play("sparkle", 0.4);
+        play("newYearBall", 0.4);
         if (collectNewYearKeepsake(NEW_YEAR_BALL)) {
           setHuntMessage("The sea-glass ball is yours to keep. You can visit it in the Cottage’s Seasonal Corner year-round.");
         }
@@ -120,7 +120,7 @@ export default function NewYearCelebration({ year, onClose, seasonalEvent, onSea
           const form = event.currentTarget;
           const wish = String(new FormData(form).get("wish") ?? "").trim();
           if (!wish) return;
-          play("sparkle", 0.35);
+          play("newYearBall", 0.35);
           setMessage("The sea glass glimmers as your wish drifts out to sea.");
           form.reset();
         }}>

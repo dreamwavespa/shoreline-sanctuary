@@ -71,6 +71,7 @@ export default function NewYearKeepsake({ id, place, className = "" }: {
         setListening(false);
         setMessage("The waves are quiet.");
       } else if (player) {
+        play(item.sound, 0.4);
         player.currentTime = 0;
         void player.play().then(() => {
           if (audio.current !== player) {
