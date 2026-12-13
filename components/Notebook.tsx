@@ -1,5 +1,7 @@
 "use client";
 
+import NewYearKeepsake from "./NewYearKeepsake";
+
 import { BIRD_GUIDE, SWAN_BIRD } from "@/lib/shoreline-field-guides";
 import { useEffect, useState } from "react";
 import { useGame } from "@/lib/store";
@@ -227,6 +229,7 @@ export default function Notebook({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="overflow-y-auto px-1 pb-1" style={{ touchAction: "pan-y" }}>
+          <NewYearKeepsake id="new-year-tide-hourglass" place="notebook" className="my-2" />
           {sectionId === "recipes" ? <RecipeCollectionPage /> : sectionId === "favorites" ? <CharacterFavoritesPage /> : <SectionPage key={section.id} section={section} />}
         </div>
       </div>

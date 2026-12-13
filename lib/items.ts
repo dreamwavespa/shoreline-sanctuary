@@ -1,3 +1,4 @@
+import { NEW_YEAR_ART, NEW_YEAR_BALL, NEW_YEAR_KEEPSAKES } from "./new-year";
 import { RESTORATION_PROJECTS, restoredAntiqueId } from "./antique-restoration";
 
 export type ItemCategory = "shell" | "glass" | "pearl" | "raw" | "trash" | "special" | "food" | "decor";
@@ -17,6 +18,14 @@ export interface ItemDef {
 const ICON_BASE = "https://galaxy-prod.tlcdn.com/gen/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
 export const ITEMS: Record<string, ItemDef> = {
+  [NEW_YEAR_BALL]: {
+    id: NEW_YEAR_BALL, name: "New Year Sea-Glass Ball", category: "decor", icon: NEW_YEAR_ART + "sea-glass-ball.webp",
+    rarity: "rare", sfx: "sparkle", artDescription: "A sphere of tumbled sea glass that changes color with the seasons.",
+  },
+  ...Object.fromEntries(Object.entries(NEW_YEAR_KEEPSAKES).map(([id, item]) => [id, {
+    id, name: item.name, category: "decor" as const, icon: NEW_YEAR_ART + item.image,
+    rarity: "rare" as const, sfx: item.sound || "sparkle", artDescription: item.description,
+  }])),
   "antique-museum-key": { id: "antique-museum-key", name: "Antique Museum Key", category: "special", icon: "🗝️", isEmoji: true, rarity: "rare", sfx: "questComplete" },
   "sea-glass-spa-crystal-bowl": { id: "sea-glass-spa-crystal-bowl", name: "Sea Glass Spa Crystal Bowl", category: "decor", icon: "💎", isEmoji: true, rarity: "uncommon", sfx: "sparkle", artDescription: "A shallow glazed ceramic bowl with hand-arranged crystals." },
   "spa-coconut-cream-lotion": { id: "spa-coconut-cream-lotion", name: "Coconut Cream Lotion", category: "special", icon: "🧴", isEmoji: true, rarity: "common", sfx: "craftSuccess" },

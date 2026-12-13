@@ -1,5 +1,7 @@
 "use client";
 
+import NewYearKeepsake from "./NewYearKeepsake";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useGame } from "@/lib/store";
@@ -378,6 +380,9 @@ export default function CadenceNursery({ onClose, onGoToKitchen }: { onClose: ()
         </div>
         <p className="bg-white/95 p-3 text-sm text-rose-900">Select a toy in the picture to play. Each toy is also a labeled button for VoiceOver.</p>
       </div>}
+    </div>}
+    {!activeActivity && <div className="mx-auto max-w-2xl px-4">
+      <NewYearKeepsake id="new-year-starlight-rattle" place="nursery" />
     </div>}
     {activeActivity && <main className="mx-auto max-w-2xl space-y-4 p-4 pb-24">
       <div aria-live="polite" role="status" className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-900">{message}</div>

@@ -13,7 +13,10 @@ import {
 } from "./bottleMail";
 import { ITEMS } from "./items";
 import { restoreAntiqueInventory } from "./antique-restoration";
-import { newYearCelebrationYear, newYearRewards, newYearWishKey } from "./new-year";
+import {
+  CADENCE_NEW_YEAR_WISH, LANTERN_BY_THE_SHORE, NEW_YEAR_BALL, newYearCelebrationYear,
+  newYearKeepsakeAvailable, newYearRewards, newYearWishKey, type NewYearKeepsakeId,
+} from "./new-year";
 import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HANDMADE_SNOWFLAKE_STOCKING, HOT_COCOA_PLUSHY, SNOWFLAKE_SHELL_CHARM, availableSnowflakeStockings, recordLighthouseStocking, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
@@ -575,6 +578,9 @@ interface Ctx {
   sendRetreatPostcard: (id: RetreatPostcardId, recipient: PostcardRecipient) => boolean;
   saveCrystalBowl: (bowl: CrystalBowl) => boolean;
   lighthouseStockingAction: (action: "leave" | "collect") => boolean;
+  collectNewYearKeepsake: (id: NewYearKeepsakeId | typeof NEW_YEAR_BALL) => boolean;
+  makeCadenceNewYearWish: () => boolean;
+  toggleNewYearLantern: () => void;
   grantNewYearWishes: (itemIds: readonly string[]) => string[];
   christmasStockingAction: (action: "hang" | "open") => boolean;
   craft: (recipeId: string, cost: { itemId: string; count: number }[]) => boolean;
@@ -1549,6 +1555,47 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     setState(previous => change(previous) ?? previous);
     play(action === "leave" ? "craftSuccess" : "sparkle");
     return true;
+  };
+
+  const collectNewYearKeepsake = (id: NewYearKeepsakeId | typeof NEW_YEAR_BALL) => {
+    const date = new Date();
+    if (!hydrated || newYearCelebrationYear(date) === null) return false;
+    const change = (previous: GameState) => {
+      if (previous.notebookDiscovered[id] || previous.inventory[id]) return null;
+      if (id !== NEW_YEAR_BALL && !newYearKeepsakeAvailable(id, !!previous.questProgress[CADENCE_NEW_YEAR_WISH], date)) return null;
+      return {
+        ...previous,
+        inventory: { ...previous.inventory, [id]: 1 },
+        notebookDiscovered: { ...previous.notebookDiscovered, [id]: true },
+        questProgress: id === "new-year-sparkler-lantern"
+          ? { ...previous.questProgress, [LANTERN_BY_THE_SHORE]: true }
+          : previous.questProgress,
+      };
+    };
+    const next = change(stateRef.current);
+    if (!next) return false;
+    stateRef.current = next;
+    setState(previous => change(previous) ?? previous);
+    if (id !== NEW_YEAR_BALL) play("sparkle", 0.35);
+    return true;
+  };
+
+  const makeCadenceNewYearWish = () => {
+    const date = new Date();
+    if (!hydrated || !newYearKeepsakeAvailable("new-year-starlight-rattle", true, date)) return false;
+    setState(previous => ({
+      ...previous, questProgress: { ...previous.questProgress, [CADENCE_NEW_YEAR_WISH]: true },
+    }));
+    return true;
+  };
+
+  const toggleNewYearLantern = () => {
+    setState(previous => ({
+      ...previous, questProgress: {
+        ...previous.questProgress,
+        [LANTERN_BY_THE_SHORE]: !previous.questProgress[LANTERN_BY_THE_SHORE],
+      },
+    }));
   };
 
   const grantNewYearWishes = (itemIds: readonly string[]) => {
@@ -3629,6 +3676,9 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       sendRetreatPostcard,
       saveCrystalBowl,
       craft,
+      collectNewYearKeepsake,
+      makeCadenceNewYearWish,
+      toggleNewYearLantern,
       grantNewYearWishes,
       christmasStockingAction,
       lighthouseStockingAction,

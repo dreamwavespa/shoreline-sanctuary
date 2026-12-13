@@ -1,8 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
-import { NEW_YEAR_TITLE, NEW_YEAR_WISH_ITEMS, newYearWishKey } from "@/lib/new-year";
+import {
+  CADENCE_NEW_YEAR_WISH, NEW_YEAR_ART, NEW_YEAR_BALL, NEW_YEAR_KEEPSAKE_IDS, NEW_YEAR_KEEPSAKES,
+  NEW_YEAR_TITLE, NEW_YEAR_WISH_ITEMS, newYearBallStyle, newYearWishKey,
+} from "@/lib/new-year";
 import { useGame } from "@/lib/store";
 
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -10,12 +14,19 @@ const wishesAvailable = NEW_YEAR_WISH_ITEMS.map(([id, alias]) => ({ id, alias, n
 const inputStyle = "mt-1 block min-h-11 w-full rounded-md bg-white px-3 text-indigo-950";
 const buttonStyle = "min-h-11 rounded-md bg-teal-100 px-4 py-2 font-bold text-indigo-950 disabled:opacity-60";
 
-export default function NewYearCelebration({ year, onClose }: { year: number; onClose: () => void }) {
-  const { state, grantNewYearWishes, play } = useGame();
+export default function NewYearCelebration({ year, onClose, seasonalEvent, onSeasonalEvent }: {
+  year: number | null; onClose: () => void; seasonalEvent?: string; onSeasonalEvent: () => void;
+}) {
+  const { state, grantNewYearWishes, collectNewYearKeepsake, makeCadenceNewYearWish, play } = useGame();
   const dialog = useRef<HTMLDialogElement>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [message, setMessage] = useState("");
-  const claimed = state.crafted.includes(newYearWishKey(year));
+  const [huntMessage, setHuntMessage] = useState("");
+  const claimed = year !== null && state.crafted.includes(newYearWishKey(year));
+  const cadenceWished = !!state.questProgress[CADENCE_NEW_YEAR_WISH];
+  const ball = newYearBallStyle();
+  const day = new Date().getDate();
+  const title = year === null ? "New Year Sea-Glass Ball" : NEW_YEAR_TITLE;
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -24,21 +35,28 @@ export default function NewYearCelebration({ year, onClose }: { year: number; on
   useEffect(() => {
     if (countdown === null || countdown === 0) return;
     const timer = window.setTimeout(() => {
-      if (countdown === 1) play("sparkle", 0.4);
+      if (countdown === 1) {
+        play("sparkle", 0.4);
+        if (collectNewYearKeepsake(NEW_YEAR_BALL)) {
+          setHuntMessage("The sea-glass ball is yours to keep. You can visit it in the Cottage’s Seasonal Corner year-round.");
+        }
+      }
       setCountdown(countdown - 1);
     }, 1400);
     return () => window.clearTimeout(timer);
-  }, [countdown, play]);
+  }, [countdown, collectNewYearKeepsake, play]);
 
   return (
     <dialog ref={dialog} aria-labelledby="new-year-title" onClose={onClose}
       className="m-auto max-h-[90dvh] w-[min(94vw,38rem)] overflow-y-auto rounded-2xl border border-teal-200 bg-indigo-950 p-5 text-white backdrop:bg-black/60">
       <button autoFocus type="button" className={buttonStyle} onClick={() => dialog.current?.close()}>Close celebration</button>
-      <h2 id="new-year-title" className="my-4 text-2xl font-bold">{NEW_YEAR_TITLE}</h2>
+      <h2 id="new-year-title" className="my-4 text-2xl font-bold">{title}</h2>
+      {year !== null ? <>
       <div aria-hidden="true" className="relative mb-3 h-32 overflow-hidden rounded-xl bg-gradient-to-b from-slate-950 to-indigo-900">
         <div className="absolute left-1/2 top-0 h-full w-px bg-teal-200/40" />
-        <div className="absolute left-1/2 size-10 -translate-x-1/2 rounded-full bg-gradient-to-br from-white via-teal-300 to-indigo-500 shadow-[0_0_24px_#5eead4] motion-safe:transition-[top] motion-safe:duration-700"
-          style={{ top: countdown === null ? "8%" : `${8 + (3 - countdown) * 19}%` }} />
+        <Image src={NEW_YEAR_ART + ball.file} alt="" width={48} height={48} unoptimized
+          className="absolute left-1/2 size-12 -translate-x-1/2 object-contain motion-safe:transition-[top] motion-safe:duration-700"
+          style={{ top: countdown === null ? "6%" : `${6 + (3 - countdown) * 18}%` }} />
         {countdown === 0 && <div className="absolute inset-x-0 top-3 flex justify-around text-3xl"><span>🎆</span><span>🎇</span><span>🎆</span></div>}
       </div>
       <p role="status" aria-atomic="true" className="mb-3 min-h-6">
@@ -75,6 +93,45 @@ export default function NewYearCelebration({ year, onClose }: { year: number; on
         </>}
         <p role="status" aria-atomic="true">{message}</p>
       </form>
+      <section className="mt-5 space-y-3" aria-labelledby="new-year-hunt-title">
+        <h3 id="new-year-hunt-title" className="text-xl font-bold">New Year’s keepsake hunt</h3>
+        <ul className="space-y-2">
+          {NEW_YEAR_KEEPSAKE_IDS.map(id => {
+            const item = NEW_YEAR_KEEPSAKES[id];
+            const found = !!state.notebookDiscovered[id] || (state.inventory[id] ?? 0) > 0;
+            return <li key={id} className="rounded-xl bg-white/10 p-3">
+              <strong>{item.name}</strong>
+              <p>{found ? "Found" : id === "new-year-starlight-rattle" && cadenceWished ? "Visit Cadence’s nursery for a surprise." : day >= item.day ? item.clue : `Clue opens January ${item.day}.`}</p>
+              {id === "new-year-starlight-rattle" && !found && day >= item.day && (
+                <button className={buttonStyle + " mt-2"} type="button" aria-disabled={cadenceWished} onClick={() => {
+                  if (!cadenceWished && makeCadenceNewYearWish()) setHuntMessage("Your wish for Cadence is on its way. Visit her nursery for a surprise.");
+                }}>{cadenceWished ? "Wish for Cadence sent" : "Make a wish for Cadence"}</button>
+              )}
+            </li>;
+          })}
+        </ul>
+        <p role="status" aria-atomic="true">{huntMessage}</p>
+      </section>
+      </> : <>
+        <Image src={NEW_YEAR_ART + ball.file} width={144} height={144} alt={ball.colors + " sea glass"}
+          unoptimized className="mx-auto size-36 object-contain" />
+        <form className="space-y-3" onSubmit={event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const wish = String(new FormData(form).get("wish") ?? "").trim();
+          if (!wish) return;
+          play("sparkle", 0.35);
+          setMessage("The sea glass glimmers as your wish drifts out to sea.");
+          form.reset();
+        }}>
+          <label className="block font-semibold">Your wish
+            <input name="wish" className={inputStyle} required maxLength={200} onChange={() => setMessage("")} />
+          </label>
+          <button className={buttonStyle} type="submit">Make a wish</button>
+          <p role="status" aria-atomic="true">{message}</p>
+        </form>
+        {seasonalEvent && <button type="button" className={buttonStyle + " mt-3"} onClick={onSeasonalEvent}>{seasonalEvent}</button>}
+      </>}
     </dialog>
   );
 }
