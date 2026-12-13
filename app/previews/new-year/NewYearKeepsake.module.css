@@ -1,0 +1,84 @@
+.artwork {
+  position: relative;
+  flex: none;
+}
+
+.sparkles,
+.bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sparkles > span,
+.bubbles > span {
+  position: absolute;
+  left: var(--left);
+  top: var(--top);
+}
+
+.sparkles > span {
+  color: #ffe8a3;
+  font-size: var(--size);
+  line-height: 1;
+  text-shadow: 0 0 7px #ffbc44, 0 0 2px #a75d12;
+  animation: sparkle 920ms ease-out var(--delay) both;
+}
+
+.sparkles > :nth-child(1) { --left: 38%; --top: 49%; --size: 0.7rem; --drift: -1.1rem; --delay: 0ms; }
+.sparkles > :nth-child(2) { --left: 48%; --top: 37%; --size: 0.85rem; --drift: 0.8rem; --delay: 110ms; }
+.sparkles > :nth-child(3) { --left: 56%; --top: 50%; --size: 0.55rem; --drift: 1.15rem; --delay: 220ms; }
+.sparkles > :nth-child(4) { --left: 32%; --top: 38%; --size: 0.65rem; --drift: -0.85rem; --delay: 330ms; }
+.sparkles > :nth-child(5) { --left: 48%; --top: 53%; --size: 0.55rem; --drift: 0.15rem; --delay: 420ms; }
+
+.bubbles > span {
+  width: var(--size);
+  height: var(--size);
+  border: 1px solid #e0f7fb;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 24%, #fff 0 10%, #a5e8f35c 27%, #baa7fa52 70%);
+  box-shadow: 0 0 4px #70c8dc;
+  animation: bubble-pop 1050ms ease-out var(--delay) both;
+}
+
+.bubbles > :nth-child(1) { --left: 57%; --top: 51%; --size: 0.4rem; --drift: -0.3rem; --delay: 150ms; }
+.bubbles > :nth-child(2) { --left: 68%; --top: 47%; --size: 0.6rem; --drift: 0.35rem; --delay: 380ms; }
+.bubbles > :nth-child(3) { --left: 49%; --top: 53%; --size: 0.45rem; --drift: -0.65rem; --delay: 680ms; }
+.bubbles > :nth-child(4) { --left: 63%; --top: 52%; --size: 0.5rem; --drift: 0.6rem; --delay: 980ms; }
+.bubbles > :nth-child(5) { --left: 53%; --top: 48%; --size: 0.65rem; --drift: -0.1rem; --delay: 1300ms; }
+
+@keyframes sparkle {
+  0% { opacity: 0; transform: scale(0.35); }
+  24% { opacity: 1; }
+  55% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--drift), -1.5rem) scale(0.5); }
+}
+
+@keyframes bubble-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  18% { opacity: 0.95; }
+  84% { opacity: 0.9; transform: translate(var(--drift), -1.45rem) scale(1); }
+  91% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--drift), -1.55rem) scale(1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkles > span,
+  .bubbles > span {
+    animation: none;
+    left: 50%;
+    top: 8%;
+    transform: translateX(var(--drift));
+  }
+}
+
+.lit img {
+  filter: brightness(1.18) saturate(1.15) drop-shadow(0 0 10px #ffb94ccc);
+}
+.lit::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  background: radial-gradient(ellipse, #ffda7977, transparent 67%);
+  pointer-events: none;
+}
