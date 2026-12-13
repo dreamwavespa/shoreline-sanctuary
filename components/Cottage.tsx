@@ -35,7 +35,7 @@ const COTTAGE_MOSAICS = [
 ];
 
 export default function Cottage({ openNursery = false, onGoToKitchen }: { openNursery?: boolean; onGoToKitchen?: () => void }) {
-  const { state, setMusicOverride, collectItem, play, recordBottleDiscovery, restoreAntique } = useGame();
+  const { state, setMusicOverride, collectItem, play, recordBottleDiscovery, restoreAntique, notebookOpen: globalNotebookOpen } = useGame();
   const [roomId, setRoomId] = useState<string | null>(null);
   const [roomDetailsOpen, setRoomDetailsOpen] = useState(false);
   const [roomPanel, setRoomPanel] = useState<"friendship" | "activity">("friendship");
@@ -247,7 +247,7 @@ export default function Cottage({ openNursery = false, onGoToKitchen }: { openNu
           </button>}
           <div className="flex flex-wrap gap-3 px-4 pt-2 text-white">
             <NewYearKeepsake id="new-year-sparkler-lantern" place="cottage" />
-            <NewYearKeepsake id="new-year-tide-hourglass" place="cottage" />
+            {!notebookOpen && !globalNotebookOpen && <NewYearKeepsake id="new-year-tide-hourglass" place="cottage" />}
           </div>
           <button ref={notebookButtonRef} type="button" onClick={() => setNotebookOpen(true)} className="mx-4 mt-2 min-h-11 rounded-xl bg-indigo-700 px-4 py-2 font-semibold text-white">Explorer's Notebook</button>
           <p className="px-4 text-sm text-amber-100" aria-live="polite">{bondedSisterCount}/4 sisters bonded. {currentLayer?.description || "Give a sister a loved gift to begin the cottage harmony."}</p>
