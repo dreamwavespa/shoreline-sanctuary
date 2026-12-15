@@ -82,6 +82,11 @@ export const PWA_ICONS = {
 const SFX_BASE = "https://static.galaxy.ai/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
 export const SFX_FILES: Record<string, string> = {
+  newYearTea: "/audio/new-year/firework_fizz_tea_set.mp3",
+  newYearBall: "/audio/new-year/sanctuary_sea_glass_ball.mp3",
+  newYearLantern: "/audio/new-year/sparkler_sea_glass_lantern.mp3",
+  newYearRattle: "/audio/new-year/starlight_rattle.mp3",
+  newYearHourglass: "/audio/new-year/tide_turned_hourglass.mp3",
   shipsBellRing: "/audio/ships-bell-ring.mp3",
   cabinLanternMatch: "/audio/cabin-lantern-match.mp3",
   woodlandSwanCall: "/audio/Birds/woodland-swan-call.mp3",

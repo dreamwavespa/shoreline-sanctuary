@@ -1,5 +1,7 @@
 "use client";
 
+import { newYearKeepsakeAvailable } from "@/lib/new-year";
+
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import BarnabyMuseum from "./BarnabyMuseum";
@@ -161,6 +163,11 @@ export default function LighthouseLibrary({ isNight, onBack }: { isNight: boolea
   return (
     <div className="h-full overflow-y-auto bg-[#fbf3e3] pb-24 text-amber-950">
       <h1 ref={roomHeading} tabIndex={-1} className="sr-only">Lighthouse Library</h1>
+      {newYearKeepsakeAvailable("new-year-tide-hourglass", false) && (
+        <aside className="mx-auto max-w-xl bg-amber-50 px-4 py-3 text-sm text-amber-950" aria-label="New Year’s hourglass clue">
+          Look near the fallen leaves in Coconut Grove. There’s a little driftwood frame holding blue sea glass where the sand should be.
+        </aside>
+      )}
       <div className="relative mx-auto w-full max-w-xl">
         <Image
           src={isNight ? "/images/Lighthouse/library-night.webp" : "/images/Lighthouse/library-day.webp"}

@@ -1,5 +1,7 @@
 "use client";
 
+import NewYearKeepsake from "./NewYearKeepsake";
+
 import { SHORELINE_SUNRISE } from "@/lib/shoreline-day";
 import type { ChestKind } from "@/lib/shoreline-treasures";
 import { BEACH_SEAGULL } from "@/lib/shoreline-field-guides";
@@ -804,6 +806,7 @@ export default function BeachScene() {
             <Image src={ITEMS[SEASHELL_PEN].icon} alt="" width={48} height={48} unoptimized className="h-11 w-11 object-contain" />
           </button>
         )}
+        <NewYearKeepsake id="new-year-sparkler-lantern" place="beach" className="!absolute bottom-[5%] left-[18%] z-20" />
         {penFoundHere && <p ref={penMessageRef} tabIndex={-1} className="absolute bottom-3 left-3 right-3 z-20 rounded-xl bg-amber-50 p-3 font-semibold text-stone-900">You found the Seashell Pen. Visit Bottles to write a message.</p>}
         {/* In-scene activities reuse the original handlers and game dialogs. */}
         <button

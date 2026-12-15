@@ -1,5 +1,7 @@
 "use client";
 
+import NewYearKeepsake from "./NewYearKeepsake";
+
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
@@ -407,6 +409,7 @@ export default function CoconutGrove() {
           <Image src="/images/grove-sheldon-flowerbed.webp" alt="" fill unoptimized sizes="80px" className="object-cover" />
         </button>
         <button type="button" onClick={() => remaining("orange") > 0 ? setMessage(`Orange tree: ${waitLabel("orange")}.`) : harvest("orange")} aria-label={remaining("orange") > 0 ? `Orange tree. ${waitLabel("orange")}.` : "Harvest 2 to 4 oranges from the orange tree"} className="absolute right-[1%] top-[31%] z-20 w-[32%] min-h-12 rounded-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><Image src="/images/Orange-tree.PNG" alt="" width={240} height={260} unoptimized className="w-full h-auto drop-shadow-lg" /><span className="sr-only">Orange tree</span></button>
+        <NewYearKeepsake id="new-year-tide-hourglass" place="grove" className="!absolute bottom-[12%] right-[14%] z-20" />
         {woodlandFind && <button type="button" onClick={investigateWoodlandFind} aria-label="Investigate woodland discovery" className="absolute left-[31%] top-[84%] z-20 min-h-12 min-w-12 rounded-full bg-lime-100/90 text-2xl shadow-lg ring-2 ring-lime-500 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">{woodlandFind === "pinecone" ? <Image src="/images/pinecone.png" alt="" width={52} height={52} unoptimized /> : "✨"}</button>}
         <button type="button" onClick={leave} aria-label="Follow the To Shore sign back to the Beach" title="Return to the Beach" className={grovePathButton + " bottom-[4%] left-[4%]"}>
           <Image src="/images/Beach-background-day.PNG" alt="" fill unoptimized sizes="80px" className="object-cover object-[50%_50%]" />

@@ -1,5 +1,7 @@
 "use client";
 
+import NewYearKeepsake from "./NewYearKeepsake";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useGame } from "@/lib/store";
@@ -340,7 +342,7 @@ export default function CadenceNursery({ onClose, onGoToKitchen }: { onClose: ()
   };
 
   return <div className="fixed inset-0 z-50 overflow-y-auto bg-[#261b36] text-slate-900" role="dialog" aria-modal="true" aria-labelledby="cadence-title">
-    <div className="relative min-h-[110px] w-full overflow-hidden"><div className="absolute inset-0 bg-gradient-to-r from-rose-950 to-indigo-950" /><div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-[#261b36]" /><button type="button" onClick={() => { setMusicOverride(null); onClose(); }} className="absolute right-4 top-4 rounded-full bg-white/95 px-4 py-2 font-bold text-rose-900 shadow">Back to Cottage</button><div className="absolute bottom-4 left-4 right-4 rounded-2xl bg-white/90 p-3 shadow"><h1 id="cadence-title" className="font-serif text-xl font-bold text-rose-900">🌸 Cadence's Nursery</h1><p className="text-sm text-rose-800">Play, discover shoreline toys, feed Cady, and craft cozy treasures for her room.</p></div></div>
+    <div className="relative w-full overflow-hidden p-4"><div className="absolute inset-0 bg-gradient-to-r from-rose-950 to-indigo-950" /><div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-[#261b36]" /><button type="button" onClick={() => { setMusicOverride(null); onClose(); }} className="relative ml-auto block min-h-11 rounded-full bg-white/95 px-4 py-2 font-bold text-rose-900 shadow">Back to Cottage</button><div className="relative mt-3 rounded-2xl bg-white/90 p-3 shadow"><h1 id="cadence-title" className="font-serif text-xl font-bold text-rose-900">🌸 Cadence's Nursery</h1><p className="text-sm text-rose-800">Play, discover shoreline toys, feed Cady, and craft cozy treasures for her room.</p></div></div>
     {!activeActivity && <div className="mx-auto max-w-xl px-3 pb-8">
       <div className="relative mx-auto w-full overflow-hidden rounded-2xl shadow-xl" style={{aspectRatio:"3 / 4"}}>
         <Image src={night ? "/images/Nursery/Nursery-night.PNG" : "/images/Nursery/Nursery-day.PNG"} alt={night ? "Cadence's moonlit seaside nursery. Cadence smiles in her scallop cradle." : "Cadence's sunlit seaside nursery. Cadence smiles in her scallop cradle."} fill unoptimized className="object-fill" priority />
@@ -378,6 +380,9 @@ export default function CadenceNursery({ onClose, onGoToKitchen }: { onClose: ()
         </div>
         <p className="bg-white/95 p-3 text-sm text-rose-900">Select a toy in the picture to play. Each toy is also a labeled button for VoiceOver.</p>
       </div>}
+    </div>}
+    {!activeActivity && <div className="mx-auto max-w-2xl px-4">
+      <NewYearKeepsake id="new-year-starlight-rattle" place="nursery" />
     </div>}
     {activeActivity && <main className="mx-auto max-w-2xl space-y-4 p-4 pb-24">
       <div aria-live="polite" role="status" className="rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-900">{message}</div>
