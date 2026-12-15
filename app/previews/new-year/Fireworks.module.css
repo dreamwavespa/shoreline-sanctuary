@@ -1,0 +1,26 @@
+.sky { position: absolute; inset: 0; pointer-events: none; }
+.burst { position: absolute; }
+.spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: 0 0 6px var(--color);
+  animation: scatter 1.12s ease-out var(--delay) both;
+}
+
+@keyframes scatter {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateX(0) scale(.65); }
+  17% { opacity: 1; }
+  65% { opacity: .85; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateX(var(--distance)) scale(.3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark {
+    animation: none;
+    opacity: .8;
+    transform: rotate(var(--angle)) translateX(var(--distance)) scale(.5);
+  }
+}

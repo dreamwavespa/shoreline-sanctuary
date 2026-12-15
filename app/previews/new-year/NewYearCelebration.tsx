@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Fireworks, { useFireworksSound } from "./Fireworks";
 import { useEffect, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
 import {
@@ -18,6 +19,7 @@ export default function NewYearCelebration({ year, onClose, seasonalEvent, onSea
   year: number | null; onClose: () => void; seasonalEvent?: string; onSeasonalEvent: () => void;
 }) {
   const { state, grantNewYearWishes, collectNewYearKeepsake, makeCadenceNewYearWish, play, date } = usePreviewGame();
+  const fireworks = useFireworksSound();
   const dialog = useRef<HTMLDialogElement>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -37,6 +39,7 @@ export default function NewYearCelebration({ year, onClose, seasonalEvent, onSea
     const timer = window.setTimeout(() => {
       if (countdown === 1) {
         play("newYearBall", 0.4);
+        fireworks.play();
         if (collectNewYearKeepsake(NEW_YEAR_BALL)) {
           setHuntMessage("The sea-glass ball is yours to keep. You can visit it in the Cottage’s Seasonal Corner year-round.");
         }
@@ -44,7 +47,7 @@ export default function NewYearCelebration({ year, onClose, seasonalEvent, onSea
       setCountdown(countdown - 1);
     }, 1400);
     return () => window.clearTimeout(timer);
-  }, [countdown, collectNewYearKeepsake, play]);
+  }, [countdown, collectNewYearKeepsake, play, fireworks.play]);
 
   return (
     <dialog ref={dialog} aria-labelledby="new-year-title" onClose={onClose}
@@ -57,12 +60,16 @@ export default function NewYearCelebration({ year, onClose, seasonalEvent, onSea
         <Image src={NEW_YEAR_ART + ball.file} alt="" width={48} height={48} unoptimized
           className="absolute left-1/2 size-12 -translate-x-1/2 object-contain motion-safe:transition-[top] motion-safe:duration-700"
           style={{ top: countdown === null ? "6%" : `${6 + (3 - countdown) * 18}%` }} />
-        {countdown === 0 && <div className="absolute inset-x-0 top-3 flex justify-around text-3xl"><span>🎆</span><span>🎇</span><span>🎆</span></div>}
+        {countdown === 0 && <Fireworks />}
       </div>
       <p role="status" aria-atomic="true" className="mb-3 min-h-6">
         {countdown === 0 ? "Happy New Year! The sea-glass ball has dropped and fireworks light up the sky." : countdown ?? ""}
       </p>
-      <button type="button" className={buttonStyle} disabled={countdown !== null && countdown > 0} onClick={() => setCountdown(3)}>
+      <button type="button" className={buttonStyle} disabled={countdown !== null && countdown > 0} onClick={() => {
+        fireworks.stop();
+        fireworks.prepare();
+        setCountdown(3);
+      }}>
         {countdown === 0 ? "Replay the ball drop" : "Start the sea-glass ball drop"}
       </button>
       <form className="mt-5 space-y-3" onSubmit={event => {
