@@ -18,6 +18,14 @@ export interface ItemDef {
 const ICON_BASE = "https://galaxy-prod.tlcdn.com/gen/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
 export const ITEMS: Record<string, ItemDef> = {
+  "driftwood-rain-stick": {
+    id: "driftwood-rain-stick", name: "Driftwood Rain Stick",
+    category: "special", icon: "🪵", isEmoji: true, rarity: "uncommon", sfx: "craftSuccess",
+  },
+  "seashell-drum-set": {
+    id: "seashell-drum-set", name: "Seashell Drum Set",
+    category: "special", icon: "🥁", isEmoji: true, rarity: "uncommon", sfx: "craftSuccess",
+  },
   [NEW_YEAR_BALL]: {
     id: NEW_YEAR_BALL, name: "New Year Sea-Glass Ball", category: "decor", icon: NEW_YEAR_ART + "sea-glass-ball.webp",
     rarity: "rare", sfx: "sparkle", artDescription: "A sphere of tumbled sea glass that changes color with the seasons.",

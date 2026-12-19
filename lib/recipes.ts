@@ -10,6 +10,30 @@ export {
   SAND_ART_RECIPES,
 } from "./recipes-base";
 
+export const SHIP_INSTRUMENT_RECIPES = [
+  {
+    id: "driftwood-rain-stick",
+    name: "Driftwood Rain Stick",
+    description: "Fill a hollow piece of driftwood with pebbles and a pearl. Play it in the ship’s Community Music Corner.",
+    cost: [
+      { itemId: "raw-driftwood-arch", count: 1 },
+      { itemId: "raw-pebbles", count: 3 },
+      { itemId: "pearl-white", count: 1 },
+    ],
+  },
+  {
+    id: "seashell-drum-set",
+    name: "Seashell Drum Set",
+    description: "Mount scallop shells on a driftwood stand with fabric and copper wire. Play it in the ship’s Community Music Corner.",
+    cost: [
+      { itemId: "raw-driftwood-arch", count: 2 },
+      { itemId: "recycled-fabric", count: 2 },
+      { itemId: "shell-scallop", count: 3 },
+      { itemId: "copper-wire", count: 1 },
+    ],
+  },
+];
+
 export const KITCHEN_RECIPES = [
   ...BASE_KITCHEN_RECIPES,
   {

@@ -32,8 +32,28 @@ function SaltyCard() {
   </div>;
 }
 
-function MusicStudio({ initialInstrument = "piano" }: { initialInstrument?: "piano" | "drums" | "ukulele" }) {
-  const [instrument, setInstrument] = useState<"piano" | "drums" | "ukulele">(initialInstrument);
+const SHIP_INSTRUMENTS = {
+  piano: "Piano",
+  drums: "Drums",
+  ukulele: "Ukulele",
+  "driftwood-rain-stick": "Driftwood Rain Stick",
+  "seashell-drum-set": "Seashell Drum Set",
+};
+type ShipInstrument = keyof typeof SHIP_INSTRUMENTS;
+
+const RAIN_STICK_SAMPLES = ["rain-stick-stereo", "rain-stick-short"] as const;
+
+function MusicStudio({ initialInstrument = "piano" }: { initialInstrument?: ShipInstrument }) {
+  const { state } = useGame();
+  const [instrument, setInstrument] = useState<ShipInstrument>(initialInstrument);
+  const sampleBuffers = useRef(new Map<string, Promise<AudioBuffer>>());
+  const rainSource = useRef<AudioBufferSourceNode | null>(null);
+  const rainTilt = useRef(0);
+  const rainRequest = useRef(0);
+  const [sampleError, setSampleError] = useState("");
+  const instruments: ShipInstrument[] = ["piano", "drums", "ukulele"];
+  if (state.crafted.includes("driftwood-rain-stick")) instruments.push("driftwood-rain-stick");
+  if (state.crafted.includes("seashell-drum-set")) instruments.push("seashell-drum-set");
   const ctxRef = useRef<AudioContext | null>(null);
   const instrumentOutputRef = useRef<GainNode | null>(null);
   const [instrumentVolume, setInstrumentVolume] = useState(85);
@@ -56,6 +76,54 @@ function MusicStudio({ initialInstrument = "piano" }: { initialInstrument?: "pia
   };
   useEffect(() => { if (instrumentOutputRef.current) instrumentOutputRef.current.gain.value = instrumentVolume / 100; }, [instrumentVolume]);
   const outputNode = (ctx: AudioContext) => (ctx as AudioContext & { instrumentCompressor?: DynamicsCompressorNode }).instrumentCompressor || ctx.destination;
+  const stopRain = () => {
+    rainRequest.current += 1;
+    rainSource.current?.stop();
+    rainSource.current = null;
+  };
+  const playSample = async (sample: string, rain = false) => {
+    setSampleError("");
+    if (rain) stopRain();
+    const request = rainRequest.current;
+    try {
+      const ctx = audio();
+      window.dispatchEvent(new Event("shoreline:audio-interaction"));
+      let buffer = sampleBuffers.current.get(sample);
+      if (!buffer) {
+        buffer = fetch(`/audio/ship-instruments/${sample}.mp3`)
+          .then(response => {
+            if (!response.ok) throw new Error("Instrument audio unavailable");
+            return response.arrayBuffer();
+          })
+          .then(bytes => ctx.decodeAudioData(bytes))
+          .catch(error => {
+            sampleBuffers.current.delete(sample);
+            throw error;
+          });
+        sampleBuffers.current.set(sample, buffer);
+      }
+      const decoded = await buffer;
+      if (ctx.state === "closed" || (rain && request !== rainRequest.current)) return;
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.connect(outputNode(ctx));
+      if (rain) rainSource.current = source;
+      source.onended = () => {
+        source.disconnect();
+        if (rainSource.current === source) rainSource.current = null;
+      };
+      source.start();
+    } catch {
+      if (ctxRef.current && (!rain || request === rainRequest.current)) {
+        setSampleError("The instrument sound could not play. Try again.");
+      }
+    }
+  };
+  const tiltRainStick = () => {
+    const sample = RAIN_STICK_SAMPLES[rainTilt.current % RAIN_STICK_SAMPLES.length];
+    rainTilt.current += 1;
+    void playSample(sample, true);
+  };
   const tone = (freq: number, kind: "piano" | "ukulele", delay = 0) => {
     try {
       const ctx = audio(), at = ctx.currentTime + delay;
@@ -96,12 +164,33 @@ function MusicStudio({ initialInstrument = "piano" }: { initialInstrument?: "pia
   };
   return <div className="rounded-2xl bg-white/95 p-4 text-slate-900 shadow-md">
     <h2 className="mb-2 text-lg font-bold">Community Music Corner</h2>
-    <p className="mb-3 text-sm">Choose an instrument, then select labeled notes, strings, or drums to play. All controls work with VoiceOver and a keyboard.</p>
+    <p className="mb-3 text-sm">Choose an instrument, then select labeled its labeled controls to play. All controls work with VoiceOver and a keyboard.</p>
     <label className="mb-3 block text-sm font-semibold" htmlFor="ship-instrument-volume">Instrument volume: {instrumentVolume}%</label>
     <input id="ship-instrument-volume" type="range" min="0" max="100" step="5" value={instrumentVolume} onChange={event => setInstrumentVolume(Number(event.target.value))} className="mb-4 w-full accent-teal-700" />
-    <div className="mb-4 grid grid-cols-3 gap-2" role="group" aria-label="Choose an instrument">
-      {(["piano", "drums", "ukulele"] as const).map((name) => <button key={name} type="button" aria-pressed={instrument === name} onClick={() => setInstrument(name)} className={`rounded-lg px-2 py-3 font-semibold capitalize focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400 ${instrument === name ? "bg-teal-800 text-white" : "bg-teal-100 text-teal-900"}`}>{name}</button>)}
+    <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Choose an instrument">
+      {instruments.map((name) => <button key={name} type="button" aria-pressed={instrument === name} onClick={() => { stopRain(); setSampleError(""); setInstrument(name); }} className={`rounded-lg px-2 py-3 font-semibold capitalize focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400 ${instrument === name ? "bg-teal-800 text-white" : "bg-teal-100 text-teal-900"}`}>{SHIP_INSTRUMENTS[name]}</button>)}
     </div>
+    <p role="status" className={sampleError ? "mb-3 text-sm text-red-800" : "sr-only"}>{sampleError}</p>
+    {instrument === "driftwood-rain-stick" && <section aria-label="Driftwood Rain Stick" className="space-y-3">
+      <button type="button" onClick={tiltRainStick}
+        className="min-h-14 w-full rounded-xl bg-amber-900 px-4 py-3 font-semibold text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
+        Tilt Rain Stick
+      </button>
+      <button type="button" onClick={stopRain}
+        className="min-h-11 rounded-lg bg-amber-100 px-4 py-2 font-semibold text-amber-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
+        Stop Rain Stick
+      </button>
+    </section>}
+    {instrument === "seashell-drum-set" && <section aria-label="Seashell Drum Set" className="grid grid-cols-2 gap-3">
+      <button type="button" onClick={() => void playSample("seashell-drum-low")}
+        className="min-h-24 rounded-2xl bg-teal-800 p-3 font-semibold text-white active:bg-teal-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
+        Play Low Shell Drum
+      </button>
+      <button type="button" onClick={() => void playSample("seashell-percussion-tap")}
+        className="min-h-24 rounded-2xl bg-amber-100 p-3 font-semibold text-amber-950 active:bg-amber-300 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
+        Play Shell Tap
+      </button>
+    </section>}
     {instrument === "piano" && <section aria-label="Two octave piano">
       <h3 className="mb-2 font-bold">Two-octave piano keyboard</h3>
       <p className="mb-3 text-sm">Swipe horizontally to reach all keys. White and black keys are individually labeled for VoiceOver.</p>
