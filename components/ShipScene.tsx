@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useGame } from "@/lib/store";
+import { ITEMS } from "@/lib/items";
 import { SCENES } from "@/lib/media";
 import ListenToShell from "./ListenToShell";
 import OlliRingToss from "./OlliRingToss";
@@ -172,6 +173,8 @@ function MusicStudio({ initialInstrument = "piano" }: { initialInstrument?: Ship
     </div>
     <p role="status" className={sampleError ? "mb-3 text-sm text-red-800" : "sr-only"}>{sampleError}</p>
     {instrument === "driftwood-rain-stick" && <section aria-label="Driftwood Rain Stick" className="space-y-3">
+      <Image src={ITEMS["driftwood-rain-stick"].icon} alt={ITEMS["driftwood-rain-stick"].artDescription ?? ""}
+        width={640} height={640} unoptimized className="mx-auto h-48 w-full object-contain" />
       <button type="button" onClick={tiltRainStick}
         className="min-h-14 w-full rounded-xl bg-amber-900 px-4 py-3 font-semibold text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
         Tilt Rain Stick
@@ -182,6 +185,8 @@ function MusicStudio({ initialInstrument = "piano" }: { initialInstrument?: Ship
       </button>
     </section>}
     {instrument === "seashell-drum-set" && <section aria-label="Seashell Drum Set" className="grid grid-cols-2 gap-3">
+      <Image src={ITEMS["seashell-drum-set"].icon} alt={ITEMS["seashell-drum-set"].artDescription ?? ""}
+        width={640} height={640} unoptimized className="mx-auto h-48 w-full object-contain col-span-2" />
       <button type="button" onClick={() => void playSample("seashell-drum-low")}
         className="min-h-24 rounded-2xl bg-teal-800 p-3 font-semibold text-white active:bg-teal-950 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
         Play Low Shell Drum

@@ -20,11 +20,13 @@ const ICON_BASE = "https://galaxy-prod.tlcdn.com/gen/user_32o6JOgK3frOagwPkyqjrJ
 export const ITEMS: Record<string, ItemDef> = {
   "driftwood-rain-stick": {
     id: "driftwood-rain-stick", name: "Driftwood Rain Stick",
-    category: "special", icon: "🪵", isEmoji: true, rarity: "uncommon", sfx: "craftSuccess",
+    category: "special", icon: "/images/ship-instruments/driftwood-rain-stick.webp",
+    artDescription: "Weathered driftwood with carved teal waves, pearl inlays, and sea-blue wraps.", rarity: "uncommon", sfx: "craftSuccess",
   },
   "seashell-drum-set": {
     id: "seashell-drum-set", name: "Seashell Drum Set",
-    category: "special", icon: "🥁", isEmoji: true, rarity: "uncommon", sfx: "craftSuccess",
+    category: "special", icon: "/images/ship-instruments/seashell-drum-set.webp",
+    artDescription: "A seafoam-covered scallop drum and a smaller open shell on a driftwood stand bound with copper wire.", rarity: "uncommon", sfx: "craftSuccess",
   },
   [NEW_YEAR_BALL]: {
     id: NEW_YEAR_BALL, name: "New Year Sea-Glass Ball", category: "decor", icon: NEW_YEAR_ART + "sea-glass-ball.webp",

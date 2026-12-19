@@ -1222,7 +1222,8 @@ export default function Workshop({ openKitchen = false, onGoToNursery, onGoToCot
             {DECOR_RECIPES.filter((r) => ["beach-bag", "beach-umbrella", "picnic-basket", "woven-sun-hat"].includes(r.id)).map((r) => <RecipeCard key={r.id} title={r.name} description={r.description} cost={r.cost} recipeId={r.id} repeatable imageSrc={({ "beach-bag": "/images/Beach-bag-clean.png", "beach-umbrella": "/images/Beach-umbrella-clean.png", "picnic-basket": "/images/Picnic-basket-clean.png", "woven-sun-hat": "/images/Woven-sun-hat-clean.png" } as Record<string, string>)[r.id]} />)}
             {studioStation === "general" && SHIP_INSTRUMENT_RECIPES.map(recipe => (
               <RecipeCard key={recipe.id} title={recipe.name} description={recipe.description}
-                cost={recipe.cost} recipeId={recipe.id} />
+                cost={recipe.cost} recipeId={recipe.id} imageSrc={ITEMS[recipe.id].icon}
+                imageAlt={ITEMS[recipe.id].artDescription} />
             ))}
             {studioStation === "general" && DECOR_RECIPES.filter(r => r.id === "lobster-trap").map(r => <RecipeCard key={r.id} title={r.name} description={r.description} cost={r.cost} recipeId={r.id} repeatable imageSrc="/images/Lobster_Trap.png" />)}
             {studioStation === "general" && <RecipeCard
