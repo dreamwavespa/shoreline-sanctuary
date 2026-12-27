@@ -81,10 +81,17 @@ export default function CoastalSewingStudio() {
   const season = SEASONAL_PROJECTS[id] || "year-round";
   const christmasProject = id === "fluffy-christmas-stocking";
   const seasonAvailable = christmasProject ? december : season === "year-round" || (season === "winter" ? [11,0,1].includes(month) : [8,9,10].includes(month));
-  const cost = [
+  const cocoaProject = id === "hot-cocoa-plushy";
+  const windblownScraps = state.inventory["wind-fabric-scrap"] || 0;
+  const recycledFabric = state.inventory["recycled-fabric"] || 0;
+  const cocoaScrapsUsed = Math.min(windblownScraps, 3);
+  const cocoaFabricCost = [
+    { itemId: "wind-fabric-scrap", count: cocoaScrapsUsed },
+    { itemId: "recycled-fabric", count: 3 - cocoaScrapsUsed },
+  ].filter(({ count }) => count > 0);
+  const otherCost = [
     ...(fabric ? [{itemId:"recycled-fabric",count:fabric}] : []),
-    ...(id === "hot-cocoa-plushy" ? [{itemId:"wind-fabric-scrap",count:3}] : []),
-    {itemId:"hemp-thread",count:id === "hot-cocoa-plushy" ? 2 : 1},
+    {itemId:"hemp-thread",count:cocoaProject ? 2 : 1},
     ...(cotton ? [{itemId:"cotton-balls",count:cotton}] : []),
     ...(feathers ? [{itemId:"bird-feather",count:feathers}] : []),
     ...(ribbons ? [{itemId:"ribbon",count:ribbons}] : []),
@@ -92,6 +99,7 @@ export default function CoastalSewingStudio() {
     ...(id === "crinkly-starfish" ? [{itemId:"trash-plastic",count:1}] : []),
     ...(id === "fluffy-snowflake-stocking" ? [{itemId:"advent-snowflake-pearls",count:1}] : [])
   ];
+  const cost = cocoaProject ? [...cocoaFabricCost, ...otherCost] : otherCost;
   const recycle = () => {
     if (!craft("sewing-recycle-towel",[{itemId:"washed-beach-towel",count:1}])) {setMessage("You need one washed-ashore beach towel.");return;}
     collectItem("recycled-fabric",{silent:true});collectItem("recycled-fabric",{silent:true});
@@ -203,7 +211,8 @@ export default function CoastalSewingStudio() {
     <div className="rounded-xl bg-white p-3"><h3 className="font-bold">Sewing projects</h3>{!stockingUnlocked&&<p className="text-sm">Fluffy Snowflake Stocking pattern: unlock with the December 21 Advent gift. Once unlocked, sew more stockings during winter.</p>}<label htmlFor="sewing-project" className="block">Choose a project</label><select id="sewing-project" value={selected} onChange={e=>setSelected(e.target.value)} className="w-full rounded border p-2">{availableProjects.map(([p,n])=><option value={p} key={p}>{n}{SEASONAL_PROJECTS[p] && SEASONAL_PROJECTS[p]!=="year-round" ? " ("+SEASONAL_PROJECTS[p]+")" : ""}</option>)}</select>
     <div className="relative mx-auto my-3 h-48 max-w-xs"><Image src={(PROJECT_ART[id]?.startsWith("/") ? PROJECT_ART[id] : IMAGE_ROOT+(PROJECT_ART[id]||id+".png"))} alt={ITEMS["sewing-"+id]?.artDescription || name+" finished project artwork"} fill unoptimized className="object-contain" sizes="320px" /></div>
     <p>{christmasProject ? "Available December 1–31. Hang your stocking in the Hut before December 25." : season === "year-round" ? "Available year-round." : seasonAvailable ? "Seasonal project: available now ("+season+")." : "Seasonal project: available in "+season+"."}</p>
-    <p>Materials: {cost.map(c=>c.count+" "+(ITEMS[c.itemId]?.name || c.itemId)+" (have "+(state.inventory[c.itemId] || 0)+")").join(", ")}.</p>
+    {cocoaProject && <p>Fabric: {windblownScraps + recycledFabric} available, 3 needed ({windblownScraps} windblown scraps, {recycledFabric} recycled fabric). You can mix both types. The studio uses windblown scraps first.</p>}
+    <p>Materials: {otherCost.map(c=>c.count+" "+(ITEMS[c.itemId]?.name || c.itemId)+" (have "+(state.inventory[c.itemId] || 0)+")").join(", ")}.</p>
     <p>{state.crafted.includes("sewing-"+id) ? "Completed at least once." : "Not yet completed."}</p>
     <button type="button" onClick={sew} disabled={!seasonAvailable || !hasEnough(cost)} className="mt-2 rounded-lg bg-teal-800 px-4 py-2 text-white disabled:opacity-50">Sew {name}</button></div>
     <section className="rounded-xl bg-white p-3 space-y-3" aria-label="Lacey's Embroidery Station">
