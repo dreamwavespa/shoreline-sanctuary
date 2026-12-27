@@ -7,7 +7,7 @@ import { blockUnlocks } from "@/lib/cadence-block-unlocks";
 import { ITEMS } from "@/lib/items";
 import { SCENES } from "@/lib/media";
 import { isStockingRecipe, stockingPatternsUnlocked } from "@/lib/christmas-stocking";
-import { KITCHEN_RECIPES, JEWELRY_RECIPES, DECOR_RECIPES, RAFT_RECIPE, SAND_ART_RECIPES, SHIP_INSTRUMENT_RECIPES } from "@/lib/recipes";
+import { COOKIES_AND_MILK_DISH, cookiesAndMilkUnlocked, KITCHEN_RECIPES, JEWELRY_RECIPES, DECOR_RECIPES, RAFT_RECIPE, SAND_ART_RECIPES, SHIP_INSTRUMENT_RECIPES } from "@/lib/recipes";
 import Notebook from "./Notebook";
 import WindChimeWorkshop from "./WindChimeWorkshop";
 import PicnicPacking from "./PicnicPacking";
@@ -578,6 +578,7 @@ function KitchenRefrigerator({ onClose }: { onClose: () => void }) {
 // Recipe-card artwork uses the filenames already committed to public/.
 // Cooking costs and progress remain defined by KITCHEN_RECIPES.
 const KITCHEN_RECIPE_CARD_IMAGES: Record<string, string> = {
+  "christmas-cookies-and-milk": "/images/Christmas/Recipe-Christmas-cookies-and-milk.PNG",
   "winter-spice-drink": "/images/Christmas/Recipes/Winter-Spice-Drink.webp",
   "fluffy-snowball-cookies": "/images/Christmas/Recipes/Fluffy-Snowball-Cookies.webp",
   "classic-vanilla-ice-cream": "/images/Recipe-classic-vanilla-ice-cream.PNG",
@@ -651,6 +652,7 @@ function ShorelineCookbook() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const stockingUnlocked = stockingPatternsUnlocked(state.crafted);
   const availableRecipes = KITCHEN_RECIPES.filter(recipe =>
+    (recipe.outputItemId !== COOKIES_AND_MILK_DISH || cookiesAndMilkUnlocked(state)) &&
     (!isStockingRecipe(recipe.outputItemId) || stockingUnlocked) &&
     (recipe.station !== "Chilled Drinks" || chilledUnlocked || ["orange-float", "fresh-orange-juice"].includes(recipe.id))
   );

@@ -34,8 +34,33 @@ export const SHIP_INSTRUMENT_RECIPES = [
   },
 ];
 
+export const COOKIES_AND_MILK_RECIPE_CARD = "advent-cookies-milk-recipe";
+export const COOKIES_AND_MILK_DISH = "food-christmas-cookies-and-milk";
+
+export function cookiesAndMilkUnlocked(state: {
+  inventory: Record<string, number>;
+  notebookDiscovered: Record<string, boolean>;
+}) {
+  return (state.inventory[COOKIES_AND_MILK_RECIPE_CARD] || 0) > 0 ||
+    !!state.notebookDiscovered[COOKIES_AND_MILK_RECIPE_CARD];
+}
+
 export const KITCHEN_RECIPES = [
   ...BASE_KITCHEN_RECIPES,
+  {
+    id: "christmas-cookies-and-milk",
+    name: "Christmas Cookies & Milk",
+    description: "Freshly baked Christmas cookies with a glass of chilled coconut milk. In Shoreline, sweet island cane replaces sugar and coconut cream supplies the butter and milk.",
+    cost: [
+      { itemId: "flour", count: 2 },
+      { itemId: "sweet-island-cane", count: 1 },
+      { itemId: "coconut-cream", count: 2 },
+      { itemId: "eggs", count: 1 },
+    ],
+    outputItemId: COOKIES_AND_MILK_DISH,
+    station: "Baking Oven",
+    season: "Year-round" as const,
+  },
   {
     id: "winter-spice-drink", name: "Winter Spice Drink",
     description: "A creamy winter drink scented with cinnamon, ginger, and vanilla.",

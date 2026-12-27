@@ -60,7 +60,7 @@ export default function ChristmasAdvent({ musicEnabled = true, onMusicChange }: 
    <div role="dialog" aria-modal="true" aria-labelledby="advent-reveal-title" aria-describedby="advent-reveal-description" className="w-full max-w-md rounded-2xl border-2 border-amber-300 bg-[#241a3d] p-5 text-center text-amber-50 shadow-2xl">
     <h3 id="advent-reveal-title" ref={revealHeadingRef} tabIndex={-1} className="text-2xl font-bold">December {revealedDay} Gift Revealed!</h3>
     <div className="my-3 flex justify-center">{rewardImages[rewards[revealedDay-1].itemId]?<img src={BASE+"Gifts/"+rewardImages[rewards[revealedDay-1].itemId]} alt="" className="h-36 w-36 object-contain"/>:<img src={BASE+"Gifts/"+wrappedGiftImages[(revealedDay-1)%wrappedGiftImages.length]} alt="" className="h-32 w-32 object-contain"/>}</div>
-    <p id="advent-reveal-description" className="text-lg">You received <strong>{rewards[revealedDay-1].name}</strong> and unlocked the <strong>{ORNAMENTS[revealedDay-1].replaceAll("_"," ")} ornament</strong>. Your reward was added to your inventory.</p>
+    <p id="advent-reveal-description" className="text-lg">You received <strong>{rewards[revealedDay-1].name}</strong> and unlocked the <strong>{ORNAMENTS[revealedDay-1].replaceAll("_"," ")} ornament</strong>. Your reward was added to your inventory.{revealedDay === 6 && " Find Christmas Cookies & Milk under Baking & Desserts in the Shoreline Cookbook."}</p>
     <button type="button" onClick={closeReveal} className="mt-5 min-h-12 rounded-xl bg-amber-100 px-6 py-3 font-bold text-indigo-950">Continue decorating</button>
    </div>
   </div>}
