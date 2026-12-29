@@ -18,6 +18,19 @@ export interface ItemDef {
 const ICON_BASE = "https://galaxy-prod.tlcdn.com/gen/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
 export const ITEMS: Record<string, ItemDef> = {
+  "island-pirate-glass": {"id":"island-pirate-glass","name":"Pirate Glass","category":"raw","icon":"🟢","isEmoji":true,"rarity":"rare","sfx":"craftSuccess","artDescription":"Jet-black sea glass that glows olive-amber in transmitted light."},
+  "island-milk-glass": {"id":"island-milk-glass","name":"Milk Glass (Opaline)","category":"raw","icon":"⚪","isEmoji":true,"rarity":"uncommon","sfx":"craftSuccess","artDescription":"Creamy, semi-opaque sea glass with a porcelain finish."},
+  "island-cobalt-glass": {"id":"island-cobalt-glass","name":"Cobalt Blue Sea Glass","category":"raw","icon":"🔵","isEmoji":true,"rarity":"uncommon","sfx":"craftSuccess","artDescription":"Deep royal-blue glass smoothed by offshore surf."},
+  "island-cornflower-glass": {"id":"island-cornflower-glass","name":"Cornflower Blue Sea Glass","category":"raw","icon":"🔹","isEmoji":true,"rarity":"uncommon","sfx":"craftSuccess","artDescription":"Soft periwinkle glass smoothed by offshore surf."},
+  "island-rope": {"id":"island-rope","name":"Salvaged Rope","category":"raw","icon":"🪢","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-tin": {"id":"island-tin","name":"Salvaged Tin Can","category":"raw","icon":"🥫","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-glass-ball": {"id":"island-glass-ball","name":"Glass Ball","category":"raw","icon":"🔮","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-cork": {"id":"island-cork","name":"Sea-Worn Cork","category":"raw","icon":"🟤","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-volcanic-rock": {"id":"island-volcanic-rock","name":"Volcanic Rock","category":"raw","icon":"🪨","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-metal": {"id":"island-metal","name":"Salvaged Metal","category":"raw","icon":"⚙️","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-logbook": {"id":"island-logbook","name":"Waterproof Logbook","category":"special","icon":"📓","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
+  "island-saltworn-key": {"id":"island-saltworn-key","name":"Saltworn Key","category":"special","icon":"🔑","isEmoji":true,"rarity":"rare","sfx":"craftSuccess"},
+  "island-fishing-float": {"id":"island-fishing-float","name":"Glass Fishing Float","category":"decor","icon":"🔮","isEmoji":true,"rarity":"common","sfx":"craftSuccess"},
   "driftwood-rain-stick": {
     id: "driftwood-rain-stick", name: "Driftwood Rain Stick",
     category: "special", icon: "/images/ship-instruments/driftwood-rain-stick.webp",

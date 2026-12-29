@@ -12,6 +12,7 @@ import {
   BOTTLE_TOPICS, EMPTY_BOTTLE, SEASHELL_PEN, type BottleLetter, type BottleTopicId,
 } from "./bottleMail";
 import { ITEMS } from "./items";
+import { DEFAULT_ISLAND, ISLAND_PROJECTS, updateIsland, type IslandAction, type IslandProgress } from "./island";
 import { restoreAntiqueInventory } from "./antique-restoration";
 import {
   CADENCE_NEW_YEAR_WISH, LANTERN_BY_THE_SHORE, NEW_YEAR_BALL, newYearCelebrationYear,
@@ -155,6 +156,7 @@ interface GameState {
   robinWinterBubbleActive: boolean;
   weatherChartObservationDates: string[];
   offshore: OffshoreProgress;
+  island: IslandProgress;
   inventory: Record<string, number>;
   blueprints: string[];
   bucketCount: number;
@@ -345,6 +347,7 @@ const DEFAULT_STATE: GameState = {
   robinWinterBubbleActive: false,
   weatherChartObservationDates: [],
   offshore: DEFAULT_OFFSHORE,
+  island: DEFAULT_ISLAND,
   inventory: {},
   blueprints: [],
   bucketCount: 0,
@@ -539,6 +542,7 @@ interface Ctx {
   recordShelbyForecast: () => boolean;
   createWeatheredShipChart: () => boolean;
   offshoreAction: (action: OffshoreAction) => string;
+  islandAction: (action: IslandAction, tripStart: number, night: boolean) => string;
   reelDockCatch: (night: boolean) => { message: string; dockCatch?: DockCatch };
   state: GameState;
   screen: Screen;
@@ -793,6 +797,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           retreatPostcards,
           coveLobsterTrap: parsed.coveLobsterTrap ?? readLegacyCoveLobsterTrap(localStorage),
           offshore: { ...DEFAULT_OFFSHORE, ...(parsed.offshore || {}) },
+          island: { ...DEFAULT_ISLAND, ...(parsed.island || {}) },
           inventory,
           coveTreasuresDiscovered: { ...Object.fromEntries(Object.entries(inventory).filter(([id, count]) => (id.startsWith('pottery-fragment-') || id.startsWith('tide-trinket-') || ['pearl-cream', 'pearl-chocolate', 'pearl-globe'].includes(id)) && Number(count) > 0).map(([id]) => [id, true])), ...(parsed.coveTreasuresDiscovered || {}) },
           blueprints,
@@ -3617,6 +3622,29 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const offshoreAction = (action: OffshoreAction) => applyOffshoreAction(action).message;
   const reelDockCatch = (night: boolean) => applyOffshoreAction({ type: 'dock-fishing', night });
 
+  const islandAction = (action: IslandAction, tripStart: number, night: boolean) => {
+    const current = stateRef.current;
+    if (!hydrated || !current.rowboatRepaired || current.offshore.voyage) return "Visit from Cove Dock when your boat is ready.";
+    const result = updateIsland(current.island, current.inventory, action, tripStart, night);
+    if (!result) return "That action is unavailable.";
+    const gained = Object.keys(result.inventory).filter(id => result.inventory[id] > (current.inventory[id] || 0));
+    const notebookDiscovered = { ...current.notebookDiscovered };
+    for (const id of gained) notebookDiscovered[id] = true;
+    const next = { ...current, ...result, notebookDiscovered };
+    stateRef.current = next;
+    setState(next);
+    if (result.island.stage > current.island.stage) {
+      const completed = ISLAND_PROJECTS[current.island.stage].name;
+      return result.island.stage === 3 ? "Lantern room complete. The lighthouse is lit!" : `${completed} complete!`;
+    }
+    if (action.type === "deliver" || action.type === "store" || action.type === "take") {
+      const verb = { deliver: "Delivered", store: "Stored", take: "Packed" }[action.type];
+      return `${verb} one ${ITEMS[action.item].name}.`;
+    }
+    const finds = gained.map(id => ITEMS[id].name).join(", ");
+    return action.type === "open-locker" ? `The keeper’s locker held a ${finds}.` : action.type === "craft-float" ? `Crafted a ${finds}.` : `Found ${finds}.`;
+  };
+
   const resetProgress = () => {
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -3635,6 +3663,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       zone,
       setScreen,
       offshoreAction,
+      islandAction,
       reelDockCatch,
       collectItem,
       claimLilyPadReward,
@@ -3797,7 +3826,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       releaseAquariumFish,
       careForAquariumFish,
     }),
-    [state, screen, zone, lastToast, musicOverride, notebookOpen]
+    [state, screen, zone, lastToast, musicOverride, notebookOpen, hydrated]
   );
 
   return <GameCtx.Provider value={value}>{children}</GameCtx.Provider>;

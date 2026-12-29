@@ -45,6 +45,7 @@ export const NOTEBOOK_SECTIONS: NotebookSection[] = [
     anchorVillagerId: "maeve",
     showUndiscoveredNotes: true,
     entries: [
+      { id: "island-saltworn-key", kind: "item", icon: "🔑", note: "Find it on the offshore island’s pocket beach after lighting the lighthouse. It opens the former keeper’s supply locker." },
       { id: MUSEUM_KEY, kind: "item", note: "Where to find it — open sealed frosted bottles. What it opens — bring the key to Barnaby in the Hidden Cove to unlock Shoreline Museum in the Lighthouse Library." },
       { id: "tide-trinket-key", kind: "item", icon: "🔑", note: "Where to find it — a rare find in the Hidden Cove. What it opens — the time capsule beneath the pale-striped stone in the Cove. Look for the stone when the Lighthouse weather station forecasts an unusually low tide." },
       { id: "salvage-brass-key", kind: "item", note: "Where to find it — look for it among the requested artifacts during Shipwreck Salvage. What it does — it is a salvage collectible and a favorite gift for Shelby." },
