@@ -3622,6 +3622,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const offshoreAction = (action: OffshoreAction) => applyOffshoreAction(action).message;
   const reelDockCatch = (night: boolean) => applyOffshoreAction({ type: 'dock-fishing', night });
 
+  const islandCollectionSounds: Record<string, string> = {
+    "island-glass-ball": "islandBall",
+    "island-rope": "islandRope",
+    "island-cork": "islandCork",
+    "island-tin": "islandTin",
+    "island-metal": "islandMetal",
+  };
+  const islandConstructionSounds: Record<string, string> = {
+    "raw-stone": "islandStone",
+    "island-volcanic-rock": "islandStone",
+    "raw-driftwood-planks": "islandWood",
+    "driftwood-oar": "islandWood",
+    "island-metal": "islandMetal",
+  };
+
   const islandAction = (action: IslandAction, tripStart: number, night: boolean) => {
     const current = stateRef.current;
     if (!hydrated || !current.rowboatRepaired || current.offshore.voyage) return "Visit from Cove Dock when your boat is ready.";
@@ -3633,6 +3648,12 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     const next = { ...current, ...result, notebookDiscovered };
     stateRef.current = next;
     setState(next);
+    if (action.type === "collect") {
+      const item = ITEMS[gained[0]];
+      if (item) play(islandCollectionSounds[item.id] ?? item.sfx, 0.55);
+    } else if (action.type === "deliver") {
+      play(islandConstructionSounds[action.item] ?? ITEMS[action.item].sfx, 0.55);
+    }
     if (result.island.stage > current.island.stage) {
       const completed = ISLAND_PROJECTS[current.island.stage].name;
       return result.island.stage === 3 ? "Lantern room complete. The lighthouse is lit!" : `${completed} complete!`;

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
-import { ISLAND_GLASS, ISLAND_PROJECTS, ISLAND_SUPPLIES, type IslandAction } from "@/lib/island";
+import { ISLAND_GLASS, ISLAND_PROJECTS, ISLAND_SUPPLIES, islandBeachFinds, type IslandAction } from "@/lib/island";
 import { useGame } from "@/lib/store";
 
 const button = "min-h-11 rounded-lg bg-teal-900 px-3 py-2 font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -35,6 +35,19 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const project = ISLAND_PROJECTS[island.stage];
+  const beachFinds = islandBeachFinds(island, tripStart);
+  const beachHeading = useRef<HTMLHeadingElement>(null);
+  const beachScene = useRef<HTMLDivElement>(null);
+  const islandBuilt = island.stage >= ISLAND_PROJECTS.length;
+  const beachPositions = islandBuilt ? [[44, 61], [58, 65], [74, 62]] : [[19, 46], [45, 48], [30, 54]];
+
+  const collect = (index: number) => {
+    setMessage(islandAction({ type: "collect", index }, tripStart, night));
+    window.requestAnimationFrame(() => {
+      const next = beachScene.current?.querySelector<HTMLButtonElement>("button");
+      (next ?? beachHeading.current)?.focus({ preventScroll: true });
+    });
+  };
   const have = (id: string) => inventory[id] || 0;
   const act = (action: IslandAction) => setMessage(islandAction(action, tripStart, night));
 
@@ -43,15 +56,27 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
       <h2 ref={heading} tabIndex={-1} className="font-serif text-2xl">Offshore Island</h2>
       <button className={button} type="button" onClick={onReturn}>Sail back to Cove Dock</button>
       <section className="space-y-2">
-        <h3 className="font-serif text-xl">Landing Beach</h3>
-        {island.stage >= ISLAND_PROJECTS.length ? (
-          <IslandScene scene="completed-island" description="A stone lighthouse rises above the cedar supply hut, with the teal rowboat tied at the landing." eager />
-        ) : (
-          <IslandScene scene="landing-beach" description="A teal rowboat rests at a weathered dock beside the sandy landing below a spruce-lined bluff." eager />
-        )}
-        <p>A strip of sand curves around a sheltered landing below the bluff.</p>
-        <p>{Math.max(0, tripStart + 3 - island.searches)} beach searches left this trip.</p>
-        <button className={button} type="button" disabled={island.searches >= tripStart + 3} onClick={() => act({ type: "search" })}>Beachcomb the landing</button>
+        <h3 ref={beachHeading} tabIndex={-1} className="font-serif text-xl">Landing Beach</h3>
+        <div ref={beachScene} className="relative mx-auto w-full max-w-sm">
+          {islandBuilt ? (
+            <IslandScene scene="completed-island" description="A stone lighthouse rises above the cedar supply hut, with the teal rowboat tied at the landing." eager />
+          ) : (
+            <IslandScene scene="landing-beach" description="A teal rowboat rests at a weathered dock beside the sandy landing below a spruce-lined bluff." eager />
+          )}
+          {beachFinds.map(({ index, item, slot }) => {
+            const [left, top] = beachPositions[slot];
+            return (
+              <button key={index} type="button" aria-label={`Collect ${name(item)}`}
+                onClick={() => collect(index)}
+                className="absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300"
+                style={{ left: `${left}%`, top: `${top}%` }}>
+                <Image src={ITEMS[item].icon} alt="" width={44} height={44} unoptimized className="pointer-events-none drop-shadow-md" />
+              </button>
+            );
+          })}
+        </div>
+        <p>{beachFinds.length === 0 ? "You collected all the wash-ups for this visit." :
+          beachFinds.length === 1 ? "1 find left on the beach." : `${beachFinds.length} finds left on the beach.`}</p>
         {have("island-pirate-glass") > 0 && <button className={button} type="button" onClick={() => setMessage("The black Pirate Glass glows deep olive-amber when held to the light.")}>Hold Pirate Glass to the light</button>}
       </section>
       <section className="space-y-2">

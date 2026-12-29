@@ -23,17 +23,29 @@ export interface IslandProgress {
   delivered: Record<string, number>;
   supplies: Record<string, number>;
   searches: number;
+  collectedAhead: number[];
   window: string | null;
   lockerOpened: boolean;
 }
 
 export const DEFAULT_ISLAND: IslandProgress = {
-  stage: 0, delivered: {}, supplies: {}, searches: 0, window: null, lockerOpened: false,
+  stage: 0, delivered: {}, supplies: {}, searches: 0, collectedAhead: [], window: null, lockerOpened: false,
 };
 
 export type IslandAction =
-  | { type: "search" | "find-key" | "open-locker" | "craft-float" }
+  | { type: "collect"; index: number }
+  | { type: "find-key" | "open-locker" | "craft-float" }
   | { type: "deliver" | "store" | "take"; item: string };
+
+const BEACH_FINDS_PER_TRIP = 3;
+
+export function islandBeachFinds(island: IslandProgress, tripStart: number) {
+  return Array.from({ length: BEACH_FINDS_PER_TRIP }, (_, slot) => {
+    const index = tripStart + slot;
+    const item = index === 0 ? "island-logbook" : WASH_UPS[(index - 1) % WASH_UPS.length];
+    return { index, item, slot };
+  }).filter(({ index }) => index >= island.searches && !island.collectedAhead.includes(index));
+}
 
 export function updateIsland(
   island: IslandProgress,
@@ -48,11 +60,15 @@ export function updateIsland(
   const add = (item: string) => { bag[item] = count(item) + 1; };
 
   switch (action.type) {
-    case "search":
-      if (next.searches >= tripStart + 3) return null;
-      add(next.searches === 0 ? "island-logbook" : WASH_UPS[(next.searches - 1) % WASH_UPS.length]);
-      next.searches++;
+    case "collect": {
+      const find = islandBeachFinds(island, tripStart).find(({ index }) => index === action.index);
+      if (!find) return null;
+      add(find.item);
+      const collected = new Set([...next.collectedAhead, find.index]);
+      while (collected.delete(next.searches)) next.searches++;
+      next.collectedAhead = [...collected];
       break;
+    }
     case "deliver": {
       const project = ISLAND_PROJECTS[next.stage];
       if (!project || count(action.item) < 1) return null;
