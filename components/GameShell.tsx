@@ -101,7 +101,7 @@ export default function GameShell() {
           </button>
           <button
             type="button"
-            aria-label="Sound settings"
+            aria-label="Settings"
             onClick={() => setSettingsOpen(true)}
             className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 text-base"
           >
