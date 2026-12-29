@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
 import { ISLAND_GLASS, ISLAND_PROJECTS, ISLAND_SUPPLIES, type IslandAction } from "@/lib/island";
@@ -7,6 +8,24 @@ import { useGame } from "@/lib/store";
 
 const button = "min-h-11 rounded-lg bg-teal-900 px-3 py-2 font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const name = (id: string) => ITEMS[id]?.name ?? id;
+
+function IslandScene({ scene, description, eager = false }: {
+  scene: "landing-beach" | "completed-island" | "supply-hut" | "pocket-beach";
+  description: string;
+  eager?: boolean;
+}) {
+  return (
+    <Image
+      src={`/images/offshore-island/${scene}.webp`}
+      alt={description}
+      width={768}
+      height={1152}
+      unoptimized
+      loading={eager ? "eager" : "lazy"}
+      className="mx-auto h-auto w-full max-w-sm rounded-xl"
+    />
+  );
+}
 
 export default function IslandVisit({ night, onReturn }: { night: boolean; onReturn: () => void }) {
   const { state, islandAction } = useGame();
@@ -25,6 +44,11 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
       <button className={button} type="button" onClick={onReturn}>Sail back to Cove Dock</button>
       <section className="space-y-2">
         <h3 className="font-serif text-xl">Landing Beach</h3>
+        {island.stage >= ISLAND_PROJECTS.length ? (
+          <IslandScene scene="completed-island" description="A stone lighthouse rises above the cedar supply hut, with the teal rowboat tied at the landing." eager />
+        ) : (
+          <IslandScene scene="landing-beach" description="A teal rowboat rests at a weathered dock beside the sandy landing below a spruce-lined bluff." eager />
+        )}
         <p>A strip of sand curves around a sheltered landing below the bluff.</p>
         <p>{Math.max(0, tripStart + 3 - island.searches)} beach searches left this trip.</p>
         <button className={button} type="button" disabled={island.searches >= tripStart + 3} onClick={() => act({ type: "search" })}>Beachcomb the landing</button>
@@ -48,6 +72,7 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
       </section>
       {island.stage >= ISLAND_PROJECTS.length && <section className="space-y-2">
         <h3 className="font-serif text-xl">Island Supply Hut</h3>
+        <IslandScene scene="supply-hut" description="Inside the cedar hut, a glass fishing float hangs between the open Dutch door and shelves of provisions." />
         {ISLAND_SUPPLIES.map(item => {
           const stored = island.supplies[item] || 0;
           return <div key={item} className="flex flex-wrap items-center gap-2">
@@ -63,6 +88,7 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
       </section>}
       {night && island.stage >= 3 && <section className="space-y-2">
         <h3 className="font-serif text-xl">Pocket Beach</h3>
+        <IslandScene scene="pocket-beach" description="The lighthouse beam crosses the moonlit cove above the keeper’s wooden locker." />
         {island.lockerOpened ? <p>The keeper’s locker is open.</p> : have("island-saltworn-key") ?
           <button className={button} type="button" onClick={() => act({ type: "open-locker" })}>Open the keeper’s locker</button> :
           <button className={button} type="button" onClick={() => act({ type: "find-key" })}>Follow the beam and search the pocket beach</button>}
