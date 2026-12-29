@@ -4,7 +4,7 @@ import { checkedThisShorelineDay } from "@/lib/shoreline-day";
 import { useShorelineDay } from "./useShorelineDay";
 
 import CurrentRideExchange from "./CurrentRideExchange";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import Image from 'next/image';
 import OceanObservatory from './OceanObservatory';
 import DocksideFishing from './DocksideFishing';
@@ -33,9 +33,14 @@ const ENTRANCE_ICONS: Record<EntranceIconName, { x: number; y: number; width: nu
 };
 function EntranceIcon({ name }: { name: EntranceIconName }) { const frame = ENTRANCE_ICONS[name]; return <span aria-hidden="true" className="pointer-events-none block w-28 max-w-full shrink-0 overflow-hidden rounded-[50%] bg-slate-900 sm:w-32" style={{ aspectRatio: `${frame.width} / ${frame.height}`, backgroundImage: 'url("/images/offshore/entrance-icons.jpeg")', backgroundRepeat: 'no-repeat', backgroundSize: `${1376 / frame.width * 100}% ${768 / frame.height * 100}%`, backgroundPosition: `${frame.x / (1376 - frame.width) * 100}% ${frame.y / (768 - frame.height) * 100}%` }} />; }
 const entranceButton = 'flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-amber-200 bg-slate-900 p-3 text-center text-base font-semibold text-amber-50 shadow hover:bg-slate-800 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-teal-500';
-export function OffshoreEntry({ kind, onMusicChange, sceneOpen, onSceneClose }: { kind: 'lab' | 'dock'; onMusicChange?: (track: string | null) => void; sceneOpen?: boolean; onSceneClose?: () => void }) {
+type IslandBoatProps = {
+  islandBoatRef?: Ref<HTMLButtonElement>;
+  onIslandVoyage?: () => void;
+};
+
+export function OffshoreEntry({ kind, onMusicChange, sceneOpen, onSceneClose, ...islandBoat }: { kind: 'lab' | 'dock'; onMusicChange?: (track: string | null) => void; sceneOpen?: boolean; onSceneClose?: () => void } & IslandBoatProps) {
   const { play } = useGame(); const [open, setOpen] = useState(false); const trigger = useRef<HTMLButtonElement>(null);
-  if (sceneOpen !== undefined) return sceneOpen ? <section className={kind === "lab" ? "w-full min-w-0 max-w-full overflow-x-hidden p-0" : "mx-auto w-full max-w-[780px] p-0"} aria-label={kind === "lab" ? "Waverly Marine Lab" : "Cove Dock activities"}><OffshorePanel kind={kind} onMusicChange={onMusicChange} onClose={() => onSceneClose?.()} /></section> : null;
+  if (sceneOpen !== undefined) return sceneOpen ? <section className={kind === "lab" ? "w-full min-w-0 max-w-full overflow-x-hidden p-0" : "mx-auto w-full max-w-[780px] p-0"} aria-label={kind === "lab" ? "Waverly Marine Lab" : "Cove Dock activities"}><OffshorePanel kind={kind} onMusicChange={onMusicChange} onClose={() => onSceneClose?.()} {...islandBoat} /></section> : null;
   return <section className={`${card} m-4`}><h2 className="text-xl font-bold">{kind === 'lab' ? 'Waverly’s Marine Research Ship' : 'Cove Dock'}</h2><p>{kind === 'lab' ? 'Visit Waverly, Walter, and the crystal caves beneath the reef.' : 'Seaweed’s pier counter offers wildlife photography and inshore salvage voyages.'}</p><button ref={trigger} type="button" className={`${entranceButton} w-full sm:w-auto sm:min-w-48`} aria-expanded={open} onClick={() => { if (!open && kind === 'dock') play('dockFootsteps'); setOpen(!open); }}><EntranceIcon name={kind} /><span>{open ? (kind === 'lab' ? 'Close the Marine Lab' : 'Return to Cove') : kind === 'lab' ? 'Visit the Marine Lab' : 'Walk to the Dock'}</span></button>{open && <OffshorePanel kind={kind} onMusicChange={onMusicChange} onClose={() => { setOpen(false); trigger.current?.focus(); }} />}</section>;
 }
 function AquariumAmbience() {
@@ -66,7 +71,7 @@ const WALTER_STATIONS = [
 ] as const;
 type WalterStation = typeof WALTER_STATIONS[number]['id'];
 
-function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock'; onClose: () => void; onMusicChange?: (track: string | null) => void }) {
+function OffshorePanel({ kind, onClose, onMusicChange, islandBoatRef, onIslandVoyage }: { kind: 'lab' | 'dock'; onClose: () => void; onMusicChange?: (track: string | null) => void } & IslandBoatProps) {
   const { state, lastToast, markVillagerEncounter, offshoreAction, buyFromSeaweed, play, giftVillager, admitBabyFish, releaseAquariumFish, careForAquariumFish, openShelbyRescueSeedPacket } = useGame(); const [message, setMessage] = useState({ text: '', revision: 0 }); const [area, setArea] = useState('lab'); const [chamber, setChamber] = useState(1); const [uv, setUv] = useState(false); const [photoPreview, setPhotoPreview] = useState<number | null>(null);
   const aquariumCareDay = useShorelineDay();
   const [labSpot, setLabSpot] = useState<string | null>(null);
@@ -143,6 +148,22 @@ function OffshorePanel({ kind, onClose, onMusicChange }: { kind: 'lab' | 'dock';
         {spot:"fishing",label:"Dockside Fishing",x:86,y:62,w:22,h:13},
         {spot:"return",label:"Return to Cove",x:50,y:94,w:55,h:9}
       ] as const).map(({spot,label,x,y,w,h}) => <button key={spot} ref={spot === "luxury" ? luxuryBoat : undefined} type="button" aria-label={label} title={label} onClick={(event) => { if (spot === 'return') onClose(); else { dockSpotTrigger.current = event.currentTarget; if (spot === 'shelby' && getScheduleStatus('shelby').available) markVillagerEncounter('shelby'); setDockSpot(spot); } }} className="absolute rounded-xl border-2 border-transparent bg-transparent focus-visible:border-white focus-visible:bg-teal-900/40 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-amber-300" style={{left:`${x}%`,top:`${y}%`,width:`${w}%`,height:`${h}%`,transform:"translate(-50%, -50%)"}} />)}
+      {onIslandVoyage && (
+        <button
+          ref={islandBoatRef}
+          type="button"
+          aria-label={o.voyage ? "Offshore Island rowboat. Finish your current voyage first." : "Offshore Island rowboat, sail to Offshore Island"}
+          aria-disabled={!!o.voyage}
+          onClick={() => { if (!o.voyage) onIslandVoyage(); }}
+          className="absolute left-[68%] top-[57%] z-10 flex min-h-11 w-[26%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300"
+        >
+          <Image src="/images/Cove/offshore-island-rowboat.webp" alt="" width={480} height={160}
+            unoptimized className={`h-auto w-full ${dockNight ? "brightness-75" : ""}`} />
+          <span aria-hidden="true" className="-mt-1 rounded-md bg-amber-100 px-1.5 text-[clamp(0.55rem,2vw,0.875rem)] font-bold leading-tight text-amber-950 shadow">
+            Offshore Island
+          </span>
+        </button>
+      )}
     </div>}
     {kind === 'lab' && <div className="relative mx-auto w-full min-w-0 max-w-[680px] overflow-hidden" aria-label="Waverly's illustrated marine laboratory" inert={labSpot === 'walter'}>
       <Image src="/images/Reef/Research-lab-background..PNG" alt="Cozy underwater marine lab with research desk, central nursery aquarium, field guide, rare shell shelves, specimen cabinet and crystal cave entrance." width={1024} height={1536} unoptimized className="block h-auto w-full" />

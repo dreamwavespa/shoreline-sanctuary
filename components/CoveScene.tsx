@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { OffshoreEntry } from "./Offshore";
 import IslandVisit from "./IslandVisit";
-import { ISLAND_PROJECTS } from "@/lib/island";
 import CoveTimeCapsule, { CoveJournalClues } from "./CoveTimeCapsule";
 import { ITEMS, rollCoveSpawn } from "@/lib/items";
 import { useGame } from "@/lib/store";
@@ -501,22 +500,9 @@ export default function CoveScene() {
 </section>}
               {showChest && <ChestCard />}
               {showCollection && <><CoveTreasuresCollection discovered={state.coveTreasuresDiscovered || {}} /><CoveJournalClues /><CoveTimeCapsule /></> }
-              {dockOpen && !islandOpen && <section className="space-y-2 bg-amber-50 p-4 text-teal-950">
-                <button type="button" ref={islandBoatRef} disabled={!!state.offshore.voyage}
-                  onClick={() => { setDockMusic(null); setIslandOpen(true); }}
-                  className="min-h-11 rounded-lg bg-teal-900 px-4 py-2 font-semibold text-white disabled:opacity-50">
-                  Sail to Offshore Island
-                </button>
-                <p>{ISLAND_PROJECTS[state.island.stage]?.name ?? "The lighthouse and supply hut are complete."}</p>
-                {ISLAND_PROJECTS[state.island.stage] && <ul className="list-disc pl-5">
-                  {Object.entries(ISLAND_PROJECTS[state.island.stage].needs).map(([id, amount]) =>
-                    <li key={id}>{id === "window-glass" ? "Window pane" : ITEMS[id].name}. {state.island.delivered[id] || 0} of {amount} delivered.</li>
-                  )}
-                </ul>}
-                {state.offshore.voyage && <p>Finish your current voyage before sailing to the island.</p>}
-              </section>}
               {islandOpen ? <IslandVisit night={nighttime} onReturn={returnFromIsland} /> :
-                <OffshoreEntry kind="dock" onMusicChange={setDockMusic} sceneOpen={dockOpen} onSceneClose={closeActivity} />}
+                <OffshoreEntry kind="dock" onMusicChange={setDockMusic} sceneOpen={dockOpen} onSceneClose={closeActivity}
+                  islandBoatRef={islandBoatRef} onIslandVoyage={() => { setDockMusic(null); setIslandOpen(true); }} />}
             </div>
           </div>
         </div>
