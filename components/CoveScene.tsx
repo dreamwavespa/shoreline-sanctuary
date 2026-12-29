@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { OffshoreEntry } from "./Offshore";
+import IslandVisit from "./IslandVisit";
+import { ISLAND_PROJECTS } from "@/lib/island";
 import CoveTimeCapsule, { CoveJournalClues } from "./CoveTimeCapsule";
 import { ITEMS, rollCoveSpawn } from "@/lib/items";
 import { useGame } from "@/lib/store";
@@ -288,6 +290,12 @@ export default function CoveScene() {
   const lowTideButtonRef = useRef<HTMLButtonElement>(null);
   const collectionButtonRef = useRef<HTMLButtonElement>(null);
   const [dockOpen, setDockOpen] = useState(false);
+  const [islandOpen, setIslandOpen] = useState(false);
+  const islandBoatRef = useRef<HTMLButtonElement>(null);
+  const returnFromIsland = () => {
+    setIslandOpen(false);
+    window.requestAnimationFrame(() => islandBoatRef.current?.focus());
+  };
   const dockButtonRef = useRef<HTMLButtonElement>(null);
   const chestButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -328,6 +336,7 @@ export default function CoveScene() {
     const wasCollection = showCollection;
     const wasLowTide = showLowTide;
     setDockOpen(false);
+    setIslandOpen(false);
     setShowTrap(false);
     setShowChest(false);
     setShowCollection(false);
@@ -338,9 +347,9 @@ export default function CoveScene() {
     if (!dockOpen && !showChest && !showCollection && !showLowTide && !showTrap) return;
     const dialog = dialogRef.current;
     const first = dialog?.querySelector<HTMLElement>('button');
-    first?.focus();
+    if (!islandOpen) first?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); closeActivity(); return; }
+      if (event.key === 'Escape') { event.preventDefault(); if (islandOpen) returnFromIsland(); else closeActivity(); return; }
       if (event.key !== 'Tab' || !dialog) return;
       const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(el => el.getClientRects().length > 0);
       if (!controls.length) return;
@@ -350,7 +359,7 @@ export default function CoveScene() {
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [dockOpen, showChest, showCollection, showLowTide, showTrap]);
+  }, [dockOpen, showChest, showCollection, showLowTide, showTrap, islandOpen]);
   const closeShellMatch = () => {
     setShellMatchOpen(false);
     window.setTimeout(() => shellMatchButtonRef.current?.focus(), 0);
@@ -415,7 +424,7 @@ export default function CoveScene() {
           fill unoptimized priority className="object-fill"
         />
         {releasedAnimals.includes("Hermit crab") && <button type="button" ref={hermitCrabButtonRef} onClick={() => setHermitMatchOpen(true)} aria-label="Help the rescued hermit crab find a shell" aria-haspopup="dialog" className="absolute left-[63%] top-[65%] z-10 h-[12%] w-[18%] focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300"><Image src="/images/Cove/Hermit_Crab.png" alt="" fill unoptimized className="object-contain" /></button>}
-        <button type="button" ref={dockButtonRef} aria-label="Visit Cove Dock for the Island Retreat, wildlife photography, and salvage voyages" aria-expanded={dockOpen} onClick={() => { setDockOpen(true); setShowChest(false); }}
+        <button type="button" ref={dockButtonRef} aria-label="Visit Cove Dock for island trips, wildlife photography, and salvage voyages" aria-expanded={dockOpen} onClick={() => { setDockOpen(true); setShowChest(false); }}
           className="absolute left-[3%] top-[38%] w-[37%] h-[23%] focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400">
           <Image src={coveImage("Cove-dock-rowboat.PNG")} alt="" fill unoptimized className="object-contain" />
         </button>
@@ -492,7 +501,22 @@ export default function CoveScene() {
 </section>}
               {showChest && <ChestCard />}
               {showCollection && <><CoveTreasuresCollection discovered={state.coveTreasuresDiscovered || {}} /><CoveJournalClues /><CoveTimeCapsule /></> }
-              <OffshoreEntry kind="dock" onMusicChange={setDockMusic} sceneOpen={dockOpen} onSceneClose={closeActivity} />
+              {dockOpen && !islandOpen && <section className="space-y-2 bg-amber-50 p-4 text-teal-950">
+                <button type="button" ref={islandBoatRef} disabled={!!state.offshore.voyage}
+                  onClick={() => { setDockMusic(null); setIslandOpen(true); }}
+                  className="min-h-11 rounded-lg bg-teal-900 px-4 py-2 font-semibold text-white disabled:opacity-50">
+                  Sail to Offshore Island
+                </button>
+                <p>{ISLAND_PROJECTS[state.island.stage]?.name ?? "The lighthouse and supply hut are complete."}</p>
+                {ISLAND_PROJECTS[state.island.stage] && <ul className="list-disc pl-5">
+                  {Object.entries(ISLAND_PROJECTS[state.island.stage].needs).map(([id, amount]) =>
+                    <li key={id}>{id === "window-glass" ? "Window pane" : ITEMS[id].name}. {state.island.delivered[id] || 0} of {amount} delivered.</li>
+                  )}
+                </ul>}
+                {state.offshore.voyage && <p>Finish your current voyage before sailing to the island.</p>}
+              </section>}
+              {islandOpen ? <IslandVisit night={nighttime} onReturn={returnFromIsland} /> :
+                <OffshoreEntry kind="dock" onMusicChange={setDockMusic} sceneOpen={dockOpen} onSceneClose={closeActivity} />}
             </div>
           </div>
         </div>
