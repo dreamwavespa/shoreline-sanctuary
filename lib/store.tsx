@@ -21,6 +21,7 @@ import {
 } from "./new-year";
 import { CHRISTMAS_STOCKING, CHRISTMAS_STOCKING_REWARDS, HANDMADE_SNOWFLAKE_STOCKING, HOT_COCOA_PLUSHY, SNOWFLAKE_SHELL_CHARM, availableSnowflakeStockings, recordLighthouseStocking, christmasStockingStatus, hangChristmasStocking, isStockingRecipe, openChristmasStocking, stockingPatternsUnlocked } from "./christmas-stocking";
 import { checkedThisShorelineDay, shorelineDayKey } from "./shoreline-day";
+import { DEFAULT_GARDEN_GAZING_GLOBE, updateGardenGazingGlobe, type GardenGazingGlobe } from "./garden-gazing-globe";
 import { CURRENT_RIDE_KEEPSAKE, CURRENT_RIDE_REWARDS, type CurrentRideReward } from "./current-ride-exchange";
 import { SEALED_JOURNALS, rollChestRewards, type ChestKind } from "./shoreline-treasures";
 import { EMPTY_COVE_LOBSTER_TRAP, TRAP_DESTINATIONS, SHELBY_PACKET_SEEDS, nextTrapReleaseMilestone,
@@ -253,6 +254,7 @@ interface GameState {
   booToolSetDelivered: boolean;
   honeybellStage: number;
   beeWaxClaimDate: string;
+  gardenGazingGlobe: GardenGazingGlobe;
   beeLastVisitAt: number;
   beeHoneyMisses: number;
   beeVisits: number;
@@ -445,6 +447,7 @@ const DEFAULT_STATE: GameState = {
   booToolSetDelivered: false,
   honeybellStage: 0,
   beeWaxClaimDate: "",
+  gardenGazingGlobe: DEFAULT_GARDEN_GAZING_GLOBE,
   beeLastVisitAt: 0,
   beeHoneyMisses: 0,
   beeVisits: 0,
@@ -580,6 +583,7 @@ interface Ctx {
   fillRobinBirdbath: () => boolean;
   robinNestingAction: (action: "start" | "check") => boolean;
   activateRobinGreenhouse: () => boolean;
+  tendGardenGazingGlobe: () => string;
   emptyBucket: () => void;
   unlockRetreatPostcard: (id: RetreatPostcardId) => boolean;
   shareRetreatPicnic: () => { postcard: true } | { treatId: string } | null;
@@ -1092,6 +1096,27 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     toast("You filled the woodland birdbath. Robin chirps and splashes happily!");
     return true;
   };
+  const tendGardenGazingGlobe = () => {
+    const current = stateRef.current;
+    if (!hydrated) return "The grove is still loading.";
+    const result = updateGardenGazingGlobe(current.gardenGazingGlobe, current.inventory, shorelineDayKey());
+    if (!result) return current.gardenGazingGlobe.placed ?
+      "You already followed today's glint. Check again after 6 AM." : "Craft a Garden Gazing Globe in Island Gear first.";
+    const { find } = result;
+    const next = {
+      ...current,
+      gardenGazingGlobe: result.globe,
+      inventory: result.inventory,
+      notebookDiscovered: find ? { ...current.notebookDiscovered, [find.item]: true } : current.notebookDiscovered,
+    };
+    stateRef.current = next;
+    setState(next);
+    play(find ? "seaGlass" : "craftSuccess", 0.48);
+    if (!find) return "Garden Gazing Globe placed beside the greenhouse. Check it to follow its first glint.";
+    const item = ITEMS[find.item].name;
+    return `The globe catches the light. You found ${find.quantity === 1 ? item : `${find.quantity} × ${item}`} beneath the leaves.`;
+  };
+
   const activateRobinGreenhouse = (): boolean => {
     const s = stateRef.current;
     const month = new Date().getMonth();
@@ -3747,6 +3772,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       fillRobinBirdbath,
       robinNestingAction,
       activateRobinGreenhouse,
+      tendGardenGazingGlobe,
       packShelbyItem,
       sendShelbyShipment,
       claimShelbyShipment,

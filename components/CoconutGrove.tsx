@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
 import { SCENES } from "@/lib/media";
 import { checkedThisShorelineDay } from "@/lib/shoreline-day";
+import { GARDEN_GAZING_GLOBE } from "@/lib/garden-gazing-globe";
 import { useShorelineDay } from "./useShorelineDay";
 import { BEE_VISIT_COOLDOWN_MS, useGame } from "@/lib/store";
 import HiddenGroveNursery, { WateringCanIcon } from "./HiddenGroveNursery";
@@ -74,7 +75,7 @@ function choose<T>(weighted: { value: T; weight: number }[]): T {
 }
 
 export default function CoconutGrove() {
-  const { state, collectItem, craft, play, setMusicOverride, setScreen, advanceHoneybell, visitGroveBees, placeRobinNest, repairRobinNest } = useGame();
+  const { state, collectItem, craft, play, setMusicOverride, setScreen, advanceHoneybell, visitGroveBees, placeRobinNest, repairRobinNest, tendGardenGazingGlobe } = useGame();
   const [harvestedAt, setHarvestedAt] = useState<HarvestTimes>({});
   const [message, setMessage] = useState("The grove is ready to explore.");
   const [now, setNow] = useState(() => Date.now());
@@ -109,6 +110,12 @@ export default function CoconutGrove() {
   const beeVisitRemaining = Math.max(0, state.beeLastVisitAt + BEE_VISIT_COOLDOWN_MS - now);
   const beeVisitMinutes = Math.ceil(beeVisitRemaining / 60_000);
   const hiveDay = useShorelineDay();
+  const gazingGlobe = state.gardenGazingGlobe;
+  const hasGazingGlobe = (state.inventory[GARDEN_GAZING_GLOBE] || 0) > 0;
+  const globeChecked = checkedThisShorelineDay(gazingGlobe.checkedDay, hiveDay);
+  const globeLabel = gazingGlobe.placed ?
+    `Check the Garden Gazing Globe. ${globeChecked ? "Today's find has been collected." : "A daily garden find is ready."}` :
+    "Place the Garden Gazing Globe beside the greenhouse";
   const dailyWaxReady = !!hiveDay && !checkedThisShorelineDay(state.beeWaxClaimDate, hiveDay);
 
   useEffect(() => {
@@ -402,6 +409,15 @@ export default function CoconutGrove() {
         })}
         <button type="button" ref={beeHotspotRef} onClick={() => setBeePanelOpen(true)} aria-label="Explore Golden Honeybell and Coastal Hive" className="absolute right-[1%] top-[8%] z-10 h-[21%] w-[17%] rounded-xl bg-transparent text-transparent hover:bg-white/10 focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><span aria-hidden="true" className="sr-only">Beehive</span></button>
         <button type="button" ref={nurseryHotspotRef} onClick={() => state.groveNurseryAvailable ? setNurseryOpen(true) : setMessage("The Hidden Grove Nursery is resting. A new coastal storm will uncover more materials.")} aria-label={state.groveNurseryAvailable ? "Open Hidden Grove Nursery" : "Explore Hidden Grove Nursery; unavailable until the next storm"} className="absolute left-[53%] top-[7%] z-10 h-[28%] w-[27%] rounded-xl bg-transparent text-transparent hover:bg-white/10 focus-visible:bg-white/15 focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300"><span aria-hidden="true" className="sr-only">Nursery</span></button>
+        {(gazingGlobe.placed || hasGazingGlobe) && (
+          <button type="button" aria-label={globeLabel} title={gazingGlobe.placed ? "Check the Gazing Globe" : "Place the Gazing Globe"}
+            onClick={() => setMessage(tendGardenGazingGlobe())}
+            className="absolute left-[42%] top-[12%] z-20 aspect-square min-h-11 min-w-11 w-[13%] max-w-16 rounded-xl drop-shadow-lg focus-visible:outline focus-visible:outline-4 focus-visible:outline-yellow-300">
+            <Image src={ITEMS[GARDEN_GAZING_GLOBE].icon} alt="" fill unoptimized sizes="64px"
+              className={`object-contain ${gazingGlobe.placed ? "" : "opacity-75"}`} />
+            {gazingGlobe.placed && !globeChecked && <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 text-amber-100 drop-shadow">✦</span>}
+          </button>
+        )}
         <button ref={mysteryHerbRef} type="button" onClick={() => setMysteryHerbOpen(true)} aria-label="Open imported mystery herb planting" title="Imported Mystery Herbs" className={groveImageButton + " left-[27%] top-[66%] overflow-hidden bg-emerald-950 shadow-md ring-2 ring-emerald-100/80"}>
           <Image src="/images/grove-mystery-herbs.webp" alt="" fill unoptimized sizes="80px" className="object-cover" />
         </button>
