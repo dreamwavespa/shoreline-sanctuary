@@ -7,6 +7,7 @@ import { ISLAND_GLASS, ISLAND_PROJECTS, ISLAND_SUPPLIES, islandBeachFinds, type 
 import { useGame } from "@/lib/store";
 import { REFLECTIVE_CRAFTS, harborRewardId } from "@/lib/harbor-games";
 import HarborGames, { LIFE_RING_ART } from "./HarborGames";
+import ShorelineGlobe from "./ShorelineGlobe";
 
 const button = "min-h-11 rounded-lg bg-teal-900 px-3 py-2 font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const name = (id: string) => ITEMS[id]?.name ?? id;
@@ -215,9 +216,10 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
           <button className={button} type="button" onClick={() => act({ type: "open-locker" })}>Open the keeper’s locker</button> :
           <button className={button} type="button" onClick={() => act({ type: "find-key" })}>Follow the beam and search the pocket beach</button>}
       </section>}
-      {(activeView === "hoop" || activeView === "sort" || activeView === "globe") && (
+      {(activeView === "hoop" || activeView === "sort") && (
         <HarborGames key={activeView} game={activeView} night={night} onSort={() => openView("sort")} />
       )}
+      {activeView === "globe" && <ShorelineGlobe />}
       <p role="status" className={message ? "sticky bottom-0 rounded-lg bg-amber-100 px-3 py-2" : "sr-only"}>{message}</p>
     </div>
   );

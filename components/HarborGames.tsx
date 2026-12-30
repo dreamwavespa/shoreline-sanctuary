@@ -4,17 +4,18 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "@/lib/store";
 import {
-  BUOYS, FOG_LEVEL, GLOBE_ZONES, HARBOR_BALLS, HARBOR_MODES, HARBOR_TIERS, MOORING_LEVELS,
-  ballAvailable, buoyName, canMoor, harborAimingHint, harborLanes, harborTarget, tiedLane,
+  FOG_LEVEL, HARBOR_BALLS, HARBOR_MODES, HARBOR_TIERS, MOORING_LEVELS,
+  ballAvailable, buoyName, canMoor, harborArt, harborAimingHint, harborLanes, harborTarget, tiedLane,
   type HarborAction,
 } from "@/lib/harbor-games";
 
 export const LIFE_RING_ART = "/images/offshore-island/finds/life-ring.webp";
 const control = "min-h-11 rounded-lg bg-teal-900 px-3 py-2 font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-500";
-const buoyColors = ["bg-red-600", "bg-blue-950", "bg-emerald-300", "bg-orange-400"];
+const ballArt = ["practice-ball", "striped-beach-ball", "bouncy-cork-ball", "glass-fishing-float-ball"];
+const buoyArt = ["buoy-beacon-red", "buoy-weathered-navy", "buoy-seafoam", "buoy-sun-bleached-coral"];
 
 export default function HarborGames({ game, night, onSort }: {
-  game: "hoop" | "sort" | "globe";
+  game: "hoop" | "sort";
   night: boolean;
   onSort: () => void;
 }) {
@@ -27,7 +28,6 @@ export default function HarborGames({ game, night, onSort }: {
   const [target, setTarget] = useState(0);
   const [message, setMessage] = useState("");
   const [selectedLane, setSelectedLane] = useState<number | null>(null);
-  const [globeMotion, setGlobeMotion] = useState(0);
   const [throwMotion, setThrowMotion] = useState(0);
   const audio = useRef<AudioContext | null>(null);
   useEffect(() => () => { if (audio.current) void audio.current.close().catch(() => {}); }, []);
@@ -132,7 +132,6 @@ export default function HarborGames({ game, night, onSort }: {
     <div className="space-y-4">
       <style>{`
         @keyframes harbor-toss { from { transform: translate(0, 0); } 45% { transform: translate(var(--toss-mid-x), -6rem); } to { transform: translate(var(--toss-x), var(--toss-y)); opacity: 0; } }
-        @keyframes harbor-settle { from { transform: translateY(-4rem); opacity: 1; } to { transform: translateY(1rem); opacity: 0.2; } }
         @media (prefers-reduced-motion: reduce) { .harbor-motion { animation: none !important; transition: none !important; } }
       `}</style>
       {game === "hoop" && <>
@@ -142,13 +141,17 @@ export default function HarborGames({ game, night, onSort }: {
             const ring = harborTarget(mode, progress.tosses, index);
             return <div key={index} className="harbor-motion absolute -translate-x-1/2 transition-all duration-700"
               style={{ left: `${ring.angle * 16}%`, top: `${100 - ring.power * 14}%` }}>
-              <Image src={LIFE_RING_ART} alt="" width={52} height={52} unoptimized className="motion-safe:animate-bob" />
+              <Image src={night && progress.tier >= 7 ? harborArt("lantern-lit-life-ring") :
+                progress.tier >= 1 ? harborArt("restored-canvas-life-ring") : LIFE_RING_ART}
+                alt="" width={52} height={52} unoptimized className="motion-safe:animate-bob" />
               {night && progress.tier >= 7 && <span className="absolute inset-2 rounded-full shadow-[0_0_20px_6px_#fde68a]" />}
             </div>;
           })}
-          {throwMotion > 0 && <span key={throwMotion} className={`harbor-motion absolute bottom-3 left-1/2 size-5 rounded-full border-2 border-white shadow ${["bg-amber-400", "bg-gradient-to-br from-red-400 via-white to-sky-400", "bg-amber-700", "bg-teal-300"][ball]}`}
+          {throwMotion > 0 && <span key={throwMotion} className="harbor-motion absolute bottom-3 left-1/2 size-7 drop-shadow-lg"
             style={{ "--toss-mid-x": `${(angle - 3) * 1.5}rem`, "--toss-x": `${(angle - 3) * 3}rem`, "--toss-y": `-${power * 1.3}rem`,
-              animation: "harbor-toss 650ms ease-out forwards" } as React.CSSProperties} />}
+              animation: "harbor-toss 650ms ease-out forwards" } as React.CSSProperties}>
+            <Image src={harborArt(ballArt[ball])} alt="" width={28} height={28} unoptimized />
+          </span>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 font-semibold">Wave mode
@@ -157,7 +160,8 @@ export default function HarborGames({ game, night, onSort }: {
               {HARBOR_MODES.map((label, index) => <option key={label} value={index}>{label}</option>)}
             </select>
           </label>
-          <label className="grid gap-1 font-semibold">Ball
+          <label className="grid gap-1 font-semibold">
+            <span className="flex items-center gap-2">Ball <Image src={harborArt(ballArt[ball])} alt="" width={28} height={28} unoptimized /></span>
             <select className="min-h-11 rounded-lg border border-teal-700 bg-white px-2" value={ball} onChange={event => setBall(Number(event.target.value))}>
               {HARBOR_BALLS.map((label, index) => <option disabled={!ballAvailable(progress.tier, index)} key={label} value={index}>{label}</option>)}
             </select>
@@ -221,44 +225,23 @@ export default function HarborGames({ game, night, onSort }: {
               className={`min-h-24 rounded-xl border-2 px-2 py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-500 ${valid ? "border-emerald-700 bg-emerald-50" : "border-teal-700 bg-white"} ${selectedLane === index ? "ring-4 ring-amber-400" : ""}`}>
               <span className="block">Lane {index + 1} {tied && "· Tied off"}</span>
               <span aria-hidden="true" className={`mt-1 flex flex-wrap justify-center gap-1 ${tied ? "motion-safe:animate-bob" : ""}`}>
-                {[...lane].reverse().map((id, position) => <span key={position}
-                  className={`flex size-7 items-center justify-center rounded-full border border-black/30 font-bold ${fog && position ? "bg-slate-200 text-slate-700" : buoyColors[id] + (id < 2 ? " text-white" : " text-slate-900")}`}>
-                  {fog && position ? "?" : progress.level >= 5 ? ["●","≋","⁙","═"][id] : BUOYS[id].charAt(0)}
-                </span>)}
+                {[...lane].reverse().map((id, position) =>
+                  fog && position > 0 ? <span key={position} className="flex size-8 items-center justify-center rounded-full bg-slate-200 text-slate-700">?</span> :
+                    <Image key={position} src={harborArt(buoyArt[id])} alt="" width={32} height={32} unoptimized className="size-8 object-contain drop-shadow-sm" />
+                )}
               </span>
               {valid && <span className="block">Matching lane</span>}
             </button>;
           })}
         </div>
+        {levelDone && <p className="flex items-center gap-2 font-semibold">
+          <Image src={harborArt("harbor-bell")} alt="" width={36} height={36} unoptimized /> All moorings tied off
+        </p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={control} disabled={!progress.undo.length} onClick={() => { setSelectedLane(null); run({ type: "undo" }); }}>Undo</button>
           <button type="button" className={control} onClick={() => { setSelectedLane(null); run({ type: "reset" }); }}>Reset level</button>
           {levelDone && progress.level < FOG_LEVEL - 1 &&
             <button type="button" className={control} onClick={() => { setSelectedLane(null); run({ type: "level", level: progress.level + 1 }); }}>Next level</button>}
-        </div>
-      </>}
-      {game === "globe" && <>
-        <div className="relative mx-auto flex aspect-square max-w-48 items-center justify-center overflow-hidden rounded-full border-4 border-amber-700 bg-gradient-to-br from-cyan-100 via-teal-400 to-blue-900" aria-hidden="true">
-          <span className="text-5xl">🏝️</span>
-          {globeMotion > 0 && <span key={globeMotion} className="harbor-motion absolute text-xl text-white" style={{ animation: "harbor-settle 1700ms ease-out both" }}>✦ · ◦ ✧ · ◦ ✦</span>}
-        </div>
-        <button type="button" className={control} onClick={() => {
-          setGlobeMotion(value => value + 1);
-          play("oceanWaterSplash", 0.24);
-          chime([294, 392, 523], 0.7);
-          setMessage("Sand, sea glass, and pearly bubbles swirl before settling on the miniature coast.");
-        }}>Shake the shoreline globe</button>
-        <div aria-label="Mapped discoveries" className="grid gap-2 sm:grid-cols-2">
-          {GLOBE_ZONES.map((zone, index) => {
-            const automatic = [state.island.stage >= 3, false, state.offshore.dives > 0,
-              Boolean(state.robinNestPlacedAt || state.notebookDiscovered["coconut"]), state.offshore.photos.length > 0, true][index];
-            const marked = automatic || progress.globeMarks.includes(index);
-            return <button key={zone} type="button" aria-pressed={marked} disabled={automatic}
-              className={`min-h-11 rounded-lg border border-teal-700 px-2 text-left font-semibold ${marked ? "bg-teal-100" : "bg-white"}`}
-              onClick={() => run({ type: "mark-zone", zone: index })}>
-              {zone} · {marked ? "charted" : "unmarked"}
-            </button>;
-          })}
         </div>
       </>}
       <p role="status" aria-atomic="true" className={message ? "sticky bottom-0 rounded-lg bg-amber-100 p-2" : "sr-only"}>{message}</p>

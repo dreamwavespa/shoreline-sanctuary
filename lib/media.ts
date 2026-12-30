@@ -82,6 +82,7 @@ export const PWA_ICONS = {
 const SFX_BASE = "https://static.galaxy.ai/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
 export const SFX_FILES: Record<string, string> = {
+  harborGlobeRainstick: "/audio/ship-instruments/rain-stick-short.mp3",
   islandBall: "/audio/offshore-island/ball.mp3",
   islandRope: "/audio/offshore-island/rope.mp3",
   islandCork: "/audio/offshore-island/cork.mp3",

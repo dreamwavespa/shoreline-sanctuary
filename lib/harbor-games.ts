@@ -1,4 +1,6 @@
 export const LIFE_RING = "island-life-ring";
+export const HARBOR_GLOBE = "harbor-interactive-shoreline-world-globe";
+export const harborArt = (asset: string) => `/images/offshore-island/harbor/${asset}.webp`;
 export const HARBOR_MODES = ["Calm Cove", "Incoming Tide", "Double Ring"] as const;
 export const HARBOR_BALLS = ["Practice Ball", "Striped Beach Ball", "Bouncy Cork Ball", "Glass Fishing Float Ball"] as const;
 export const HARBOR_TIERS = [

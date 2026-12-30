@@ -17,23 +17,22 @@ export interface ItemDef {
 
 const ICON_BASE = "https://galaxy-prod.tlcdn.com/gen/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
-import { HARBOR_TIERS, harborRewardId, REFLECTIVE_CRAFTS } from "./harbor-games";
+import { HARBOR_TIERS, harborArt, harborRewardId, REFLECTIVE_CRAFTS } from "./harbor-games";
 
 export const ITEMS: Record<string, ItemDef> = {
   ...Object.fromEntries(HARBOR_TIERS.flatMap((tier, index) => tier.rewards.map(name => {
     const id = harborRewardId(name);
     const isGlass = name.includes("Glass") && !name.endsWith("Ball");
-    const isRing = name.includes("Life Ring");
     const item: ItemDef = {
       id, name, category: isGlass ? "raw" : "special", rarity: index >= 5 ? "rare" : "uncommon",
-      icon: isRing ? "/images/offshore-island/finds/life-ring.webp" : isGlass ? "🔹" : "⚓",
-      isEmoji: !isRing, sfx: isGlass ? "seaGlass" : "craftSuccess",
+      icon: harborArt(id.slice("harbor-".length)),
+      isEmoji: false, sfx: isGlass ? "seaGlass" : "craftSuccess",
     };
     return [id, item] as const;
   }))),
   ...Object.fromEntries(Object.entries(REFLECTIVE_CRAFTS).map(([id, recipe]) => [id, {
-    id, name: recipe.name, category: "decor", rarity: "rare", icon: id.endsWith("mirror") ? "🪞" : "🔮",
-    isEmoji: true, sfx: "seaGlass",
+    id, name: recipe.name, category: "decor", rarity: "rare", icon: harborArt(id.slice("harbor-".length)),
+    isEmoji: false, sfx: "seaGlass",
   } satisfies ItemDef])),
   "island-life-ring": { id: "island-life-ring", name: "Weathered Life Preserver", category: "special", icon: "/images/offshore-island/finds/life-ring.webp", rarity: "uncommon", sfx: "oceanWaterSplash" },
   "island-pirate-glass": {"id":"island-pirate-glass","name":"Pirate Glass","category":"raw","icon":"/images/offshore-island/finds/pirate-glass.webp","isEmoji":false,"rarity":"rare","sfx":"craftSuccess","artDescription":"Jet-black sea glass that glows olive-amber in transmitted light."},
@@ -48,7 +47,7 @@ export const ITEMS: Record<string, ItemDef> = {
   "island-metal": {"id":"island-metal","name":"Salvaged Metal","category":"raw","icon":"/images/offshore-island/finds/metal.webp","isEmoji":false,"rarity":"common","sfx":"craftSuccess"},
   "island-logbook": {"id":"island-logbook","name":"Waterproof Logbook","category":"special","icon":"/images/offshore-island/finds/logbook.webp","isEmoji":false,"rarity":"common","sfx":"craftSuccess"},
   "island-saltworn-key": {"id":"island-saltworn-key","name":"Saltworn Key","category":"special","icon":"/images/offshore-island/finds/saltworn-key.webp","isEmoji":false,"rarity":"rare","sfx":"craftSuccess"},
-  "island-fishing-float": {"id":"island-fishing-float","name":"Glass Fishing Float","category":"decor","icon":"/images/offshore-island/finds/fishing-float.webp","isEmoji":false,"rarity":"common","sfx":"craftSuccess"},
+  "island-fishing-float": {"id":"island-fishing-float","name":"Glass Fishing Float","category":"decor","icon":"/images/offshore-island/harbor/netted-fishing-float.webp","isEmoji":false,"rarity":"common","sfx":"craftSuccess"},
   "driftwood-rain-stick": {
     id: "driftwood-rain-stick", name: "Driftwood Rain Stick",
     category: "special", icon: "/images/ship-instruments/driftwood-rain-stick.webp",

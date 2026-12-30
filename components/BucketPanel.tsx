@@ -2,6 +2,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useGame } from "@/lib/store";
+import { HARBOR_GLOBE } from "@/lib/harbor-games";
+import ShorelineGlobe from "./ShorelineGlobe";
 import { ITEMS } from "@/lib/items";
 
 
@@ -52,7 +54,8 @@ export default function BucketPanel() {
     { id: "other", name: "Other items", x: 75, y: 24, w: 24, h: 12 },
   ];
   const openCategory = (id: string) => { setCategory(id); setSearch(""); setPanel("collection"); };
-  const panelTitle = panel === "collection" ? (categories.find(c => c.id === category)?.name || "All items") : panel === "bucket" ? "Your Beach Bucket" : panel === "blueprints" ? "Blueprint Collection" : "Trade Your Finds";
+  const closePanel = () => setPanel(panel === "globe" ? "collection" : null);
+  const panelTitle = panel === "globe" ? "Shoreline World Globe" : panel === "collection" ? (categories.find(c => c.id === category)?.name || "All items") : panel === "bucket" ? "Your Beach Bucket" : panel === "blueprints" ? "Blueprint Collection" : "Trade Your Finds";
   return (
     <div className="h-full overflow-y-auto pb-24 px-3 pt-3 bg-[#fbf3e3]">
       <h1 className="font-serif text-xl font-bold text-amber-950 mb-2">The Treasure Room</h1>
@@ -70,12 +73,13 @@ export default function BucketPanel() {
         <button type="button" onClick={() => setPanel("blueprints")} className="min-h-12 rounded-xl bg-teal-800 p-3 font-semibold text-white">Blueprints</button>
         <button type="button" onClick={() => setPanel("trade")} className="min-h-12 rounded-xl bg-teal-800 p-3 font-semibold text-white">Trade at Seaweed &amp; Salt</button>
       </div>
-      {panel && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3" onKeyDown={e => { if (e.key === "Escape") setPanel(null); }}>
+      {panel && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3" onKeyDown={e => { if (e.key === "Escape") closePanel(); }}>
         <section role="dialog" aria-modal="true" aria-labelledby="treasure-panel-title" className="max-h-[85dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-[#fff7e9] p-4 shadow-xl">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 id="treasure-panel-title" className="font-serif text-xl font-bold text-amber-950">{panelTitle}</h2>
-            <button ref={closeRef} type="button" onClick={() => setPanel(null)} className="min-h-11 rounded-lg bg-teal-800 px-4 text-white">Close</button>
+            <button ref={closeRef} type="button" onClick={closePanel} className="min-h-11 rounded-lg bg-teal-800 px-4 text-white">{panel === "globe" ? "Back to inventory" : "Close"}</button>
           </div>
+          {panel === "globe" && <ShorelineGlobe />}
           {panel === "bucket" && <div>
             <p className="font-semibold text-amber-900">{tier}</p>
             <div role="progressbar" aria-label="Bucket fullness" aria-valuenow={state.bucketCount} aria-valuemin={0} aria-valuemax={bucketCapacity} className="mt-2 h-4 overflow-hidden rounded-full bg-amber-200">
@@ -119,6 +123,8 @@ export default function BucketPanel() {
               <span className="text-[10px] text-amber-800 text-center mt-1 leading-tight">{def.name}</span>
               {embroideryMatch && <span className="text-[10px] text-teal-800 text-center">Thread: {embroideryColor}</span>}
               <span className="text-xs font-bold text-emerald-700">{count}</span>
+              {id === HARBOR_GLOBE && state.harbor.tier >= 8 && <button type="button" onClick={() => setPanel("globe")}
+                className="mt-2 min-h-11 rounded-lg bg-teal-800 px-2 text-sm text-white">Open Shoreline World Globe</button>}
             </div>
           );
         })}
