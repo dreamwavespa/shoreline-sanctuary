@@ -17,7 +17,25 @@ export interface ItemDef {
 
 const ICON_BASE = "https://galaxy-prod.tlcdn.com/gen/user_32o6JOgK3frOagwPkyqjrJpmKC3";
 
+import { HARBOR_TIERS, harborRewardId, REFLECTIVE_CRAFTS } from "./harbor-games";
+
 export const ITEMS: Record<string, ItemDef> = {
+  ...Object.fromEntries(HARBOR_TIERS.flatMap((tier, index) => tier.rewards.map(name => {
+    const id = harborRewardId(name);
+    const isGlass = name.includes("Glass") && !name.endsWith("Ball");
+    const isRing = name.includes("Life Ring");
+    const item: ItemDef = {
+      id, name, category: isGlass ? "raw" : "special", rarity: index >= 5 ? "rare" : "uncommon",
+      icon: isRing ? "/images/offshore-island/finds/life-ring.webp" : isGlass ? "🔹" : "⚓",
+      isEmoji: !isRing, sfx: isGlass ? "seaGlass" : "craftSuccess",
+    };
+    return [id, item] as const;
+  }))),
+  ...Object.fromEntries(Object.entries(REFLECTIVE_CRAFTS).map(([id, recipe]) => [id, {
+    id, name: recipe.name, category: "decor", rarity: "rare", icon: id.endsWith("mirror") ? "🪞" : "🔮",
+    isEmoji: true, sfx: "seaGlass",
+  } satisfies ItemDef])),
+  "island-life-ring": { id: "island-life-ring", name: "Weathered Life Preserver", category: "special", icon: "/images/offshore-island/finds/life-ring.webp", rarity: "uncommon", sfx: "oceanWaterSplash" },
   "island-pirate-glass": {"id":"island-pirate-glass","name":"Pirate Glass","category":"raw","icon":"/images/offshore-island/finds/pirate-glass.webp","isEmoji":false,"rarity":"rare","sfx":"craftSuccess","artDescription":"Jet-black sea glass that glows olive-amber in transmitted light."},
   "island-milk-glass": {"id":"island-milk-glass","name":"Milk Glass (Opaline)","category":"raw","icon":"/images/offshore-island/finds/milk-glass.webp","isEmoji":false,"rarity":"uncommon","sfx":"craftSuccess","artDescription":"Creamy, semi-opaque sea glass with a porcelain finish."},
   "island-cobalt-glass": {"id":"island-cobalt-glass","name":"Cobalt Blue Sea Glass","category":"raw","icon":"/images/offshore-island/finds/cobalt-glass.webp","isEmoji":false,"rarity":"uncommon","sfx":"craftSuccess","artDescription":"Deep royal-blue glass smoothed by offshore surf."},

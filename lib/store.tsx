@@ -12,6 +12,7 @@ import {
   BOTTLE_TOPICS, EMPTY_BOTTLE, SEASHELL_PEN, type BottleLetter, type BottleTopicId,
 } from "./bottleMail";
 import { ITEMS } from "./items";
+import { DEFAULT_HARBOR, HARBOR_TIERS, harborRewardId, updateHarbor, type HarborAction, type HarborProgress } from "./harbor-games";
 import { DEFAULT_ISLAND, ISLAND_PROJECTS, updateIsland, type IslandAction, type IslandProgress } from "./island";
 import { restoreAntiqueInventory } from "./antique-restoration";
 import {
@@ -157,6 +158,7 @@ interface GameState {
   weatherChartObservationDates: string[];
   offshore: OffshoreProgress;
   island: IslandProgress;
+  harbor: HarborProgress;
   inventory: Record<string, number>;
   blueprints: string[];
   bucketCount: number;
@@ -348,6 +350,7 @@ const DEFAULT_STATE: GameState = {
   weatherChartObservationDates: [],
   offshore: DEFAULT_OFFSHORE,
   island: DEFAULT_ISLAND,
+  harbor: DEFAULT_HARBOR,
   inventory: {},
   blueprints: [],
   bucketCount: 0,
@@ -543,6 +546,7 @@ interface Ctx {
   createWeatheredShipChart: () => boolean;
   offshoreAction: (action: OffshoreAction) => string;
   islandAction: (action: IslandAction, tripStart: number, night: boolean) => string;
+  harborAction: (action: HarborAction) => { message: string; sound: string; earnedTier: number };
   reelDockCatch: (night: boolean) => { message: string; dockCatch?: DockCatch };
   state: GameState;
   screen: Screen;
@@ -798,6 +802,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           coveLobsterTrap: parsed.coveLobsterTrap ?? readLegacyCoveLobsterTrap(localStorage),
           offshore: { ...DEFAULT_OFFSHORE, ...(parsed.offshore || {}) },
           island: { ...DEFAULT_ISLAND, ...(parsed.island || {}) },
+          harbor: { ...DEFAULT_HARBOR, ...(parsed.harbor || {}) },
           inventory,
           coveTreasuresDiscovered: { ...Object.fromEntries(Object.entries(inventory).filter(([id, count]) => (id.startsWith('pottery-fragment-') || id.startsWith('tide-trinket-') || ['pearl-cream', 'pearl-chocolate', 'pearl-globe'].includes(id)) && Number(count) > 0).map(([id]) => [id, true])), ...(parsed.coveTreasuresDiscovered || {}) },
           blueprints,
@@ -3640,14 +3645,20 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const islandAction = (action: IslandAction, tripStart: number, night: boolean) => {
     const current = stateRef.current;
     if (!hydrated || !current.rowboatRepaired || current.offshore.voyage) return "Visit from Cove Dock when your boat is ready.";
+    if (action.type === "claim-ring" && current.harbor.unlocked) return "Harbor Hoop is already unlocked.";
     const result = updateIsland(current.island, current.inventory, action, tripStart, night);
     if (!result) return "That action is unavailable.";
     const gained = Object.keys(result.inventory).filter(id => result.inventory[id] > (current.inventory[id] || 0));
     const notebookDiscovered = { ...current.notebookDiscovered };
     for (const id of gained) notebookDiscovered[id] = true;
-    const next = { ...current, ...result, notebookDiscovered };
+    const harbor = action.type === "claim-ring" ? { ...current.harbor, unlocked: true } : current.harbor;
+    const next = { ...current, ...result, notebookDiscovered, harbor };
     stateRef.current = next;
     setState(next);
+    if (action.type === "claim-ring") {
+      play("oceanWaterSplash", 0.35);
+      return "Collected the weathered life preserver. Harbor Hoop unlocked!";
+    }
     if (action.type === "collect") {
       const item = ITEMS[gained[0]];
       if (item) play(islandCollectionSounds[item.id] ?? item.sfx, 0.55);
@@ -3663,7 +3674,28 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       return `${verb} one ${ITEMS[action.item].name}.`;
     }
     const finds = gained.map(id => ITEMS[id].name).join(", ");
-    return action.type === "open-locker" ? `The keeper’s locker held a ${finds}.` : action.type === "craft-float" ? `Crafted a ${finds}.` : `Found ${finds}.`;
+    return action.type === "open-locker" ? `The keeper’s locker held a ${finds}.` : (action.type === "craft-float" || action.type === "craft-reflective") ? `Crafted a ${finds}.` : `Found ${finds}.`;
+  };
+
+  const harborAction = (action: HarborAction) => {
+    const current = stateRef.current;
+    const result = hydrated ? updateHarbor(current.harbor, action) : null;
+    if (!result) return { message: "That harbor activity is unavailable.", sound: "", earnedTier: 0 };
+    if (result.progress === current.harbor) return { message: result.message, sound: result.sound, earnedTier: 0 };
+    const inventory = { ...current.inventory };
+    const notebookDiscovered = { ...current.notebookDiscovered };
+    for (const tier of HARBOR_TIERS.slice(current.harbor.tier, result.progress.tier)) {
+      for (const reward of tier.rewards) {
+        const id = harborRewardId(reward);
+        inventory[id] = (inventory[id] || 0) + (reward === "Reflective Sea Glass" ? 2 : 1);
+        notebookDiscovered[id] = true;
+      }
+    }
+    const next = { ...current, harbor: result.progress, inventory, notebookDiscovered };
+    stateRef.current = next;
+    setState(next);
+    return { message: result.message, sound: result.sound,
+      earnedTier: result.progress.tier > current.harbor.tier ? result.progress.tier : 0 };
   };
 
   const resetProgress = () => {
@@ -3685,6 +3717,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       setScreen,
       offshoreAction,
       islandAction,
+      harborAction,
       reelDockCatch,
       collectItem,
       claimLilyPadReward,

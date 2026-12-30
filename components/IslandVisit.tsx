@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { ITEMS } from "@/lib/items";
 import { ISLAND_GLASS, ISLAND_PROJECTS, ISLAND_SUPPLIES, islandBeachFinds, type IslandAction } from "@/lib/island";
 import { useGame } from "@/lib/store";
+import { REFLECTIVE_CRAFTS, harborRewardId } from "@/lib/harbor-games";
+import HarborGames, { LIFE_RING_ART } from "./HarborGames";
 
 const button = "min-h-11 rounded-lg bg-teal-900 px-3 py-2 font-semibold text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 const name = (id: string) => ITEMS[id]?.name ?? id;
@@ -16,6 +18,9 @@ const sceneTitles = {
   hut: "Island Supply Hut",
   pocket: "Pocket Beach",
   gear: "Island Gear",
+  hoop: "Harbor Hoop",
+  sort: "Harbor Buoy Sort",
+  globe: "Shoreline World Globe",
 };
 type IslandView = keyof typeof sceneTitles;
 
@@ -114,6 +119,18 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
               Supply Hut
             </button>
           )}
+          {!state.harbor.unlocked && (
+            <button type="button" aria-label="Collect Weathered Life Preserver and unlock Harbor Hoop"
+              className="absolute flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-300"
+              style={{ left: lighthouseLit ? "27%" : "58%", top: lighthouseLit ? "61%" : "44%" }}
+              onClick={() => {
+                const result = islandAction({ type: "claim-ring" }, tripStart, night);
+                openView("hoop");
+                setMessage(result);
+              }}>
+              <Image src={LIFE_RING_ART} alt="" width={48} height={48} unoptimized className="pointer-events-none drop-shadow-md" />
+            </button>
+          )}
           {beachFinds.map(({ index, item, slot }) => {
             const [left, top] = beachPositions[slot];
             return (
@@ -129,9 +146,12 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
         <p>{beachFinds.length === 0 ? "You collected all the wash-ups for this visit." :
           beachFinds.length === 1 ? "1 find left on the beach." : `${beachFinds.length} finds left on the beach.`}</p>
         <nav aria-label="Island destinations" className="flex flex-wrap gap-2">
+          {state.harbor.unlocked && <button className={button} type="button" data-island-view="hoop" onClick={() => openView("hoop")}>Harbor Hoop</button>}
+          {state.harbor.tier >= 5 && <button className={button} type="button" data-island-view="sort" onClick={() => openView("sort")}>Harbor Buoy Sort</button>}
+          {state.harbor.tier >= 8 && <button className={button} type="button" data-island-view="globe" onClick={() => openView("globe")}>Shoreline World Globe</button>}
           {project && <button className={button} type="button" data-island-view="ledger" onClick={() => openView("ledger")}>Building Ledger</button>}
           {canVisitPocket && <button className={button} type="button" data-island-view="pocket" onClick={() => openView("pocket")}>Follow the beam to Pocket Beach</button>}
-          {(have("island-logbook") || have("island-pirate-glass") || have("island-glass-ball") || have("island-fishing-float")) > 0 &&
+          {(state.harbor.tier >= 7 || Boolean(have("island-logbook") || have("island-pirate-glass") || have("island-glass-ball") || have("island-fishing-float"))) &&
             <button className={button} type="button" data-island-view="gear" onClick={() => openView("gear")}>Island Gear</button>}
         </nav>
       </section>}
@@ -166,6 +186,18 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
         })}
       </section>}
       {activeView === "gear" && <section className="space-y-3">
+        {state.harbor.tier >= 7 && <div className="space-y-2">
+          <h3 className="font-serif text-xl">Reflective Sea Glass Crafting</h3>
+          {(Object.keys(REFLECTIVE_CRAFTS) as (keyof typeof REFLECTIVE_CRAFTS)[]).map(id => {
+            const recipe = REFLECTIVE_CRAFTS[id];
+            return <div key={id} className="space-y-1">
+              <p>Requires one Reflective Sea Glass and one {name(recipe.material)}.</p>
+              <button type="button" className={button}
+                disabled={!have(harborRewardId("Reflective Sea Glass")) || !have(recipe.material)}
+                onClick={() => act({ type: "craft-reflective", item: id })}>Craft {recipe.name}</button>
+            </div>;
+          })}
+        </div>}
         {have("island-pirate-glass") > 0 && <button className={button} type="button" onClick={() => setMessage("The black Pirate Glass glows deep olive-amber when held to the light.")}>Hold Pirate Glass to the light</button>}
         {have("island-logbook") > 0 && <div>
           <h3 className="font-serif text-xl">Waterproof Logbook</h3>
@@ -183,6 +215,9 @@ export default function IslandVisit({ night, onReturn }: { night: boolean; onRet
           <button className={button} type="button" onClick={() => act({ type: "open-locker" })}>Open the keeper’s locker</button> :
           <button className={button} type="button" onClick={() => act({ type: "find-key" })}>Follow the beam and search the pocket beach</button>}
       </section>}
+      {(activeView === "hoop" || activeView === "sort" || activeView === "globe") && (
+        <HarborGames key={activeView} game={activeView} night={night} onSort={() => openView("sort")} />
+      )}
       <p role="status" className={message ? "sticky bottom-0 rounded-lg bg-amber-100 px-3 py-2" : "sr-only"}>{message}</p>
     </div>
   );

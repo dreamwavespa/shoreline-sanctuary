@@ -1,3 +1,5 @@
+import { harborRewardId, LIFE_RING, REFLECTIVE_CRAFTS } from "./harbor-games";
+
 export const ISLAND_GLASS = [
   "island-pirate-glass", "island-milk-glass", "island-cobalt-glass", "island-cornflower-glass",
 ] as const;
@@ -34,7 +36,8 @@ export const DEFAULT_ISLAND: IslandProgress = {
 
 export type IslandAction =
   | { type: "collect"; index: number }
-  | { type: "find-key" | "open-locker" | "craft-float" }
+  | { type: "craft-reflective"; item: keyof typeof REFLECTIVE_CRAFTS }
+  | { type: "find-key" | "open-locker" | "craft-float" | "claim-ring" }
   | { type: "deliver" | "store" | "take"; item: string };
 
 const BEACH_FINDS_PER_TRIP = 3;
@@ -60,6 +63,10 @@ export function updateIsland(
   const add = (item: string) => { bag[item] = count(item) + 1; };
 
   switch (action.type) {
+    case "claim-ring":
+      if (count(LIFE_RING)) return null;
+      add(LIFE_RING);
+      break;
     case "collect": {
       const find = islandBeachFinds(island, tripStart).find(({ index }) => index === action.index);
       if (!find) return null;
@@ -104,6 +111,15 @@ export function updateIsland(
       next.lockerOpened = true;
       add("island-fishing-float");
       break;
+    case "craft-reflective": {
+      const recipe = REFLECTIVE_CRAFTS[action.item];
+      const glass = harborRewardId("Reflective Sea Glass");
+      if (!recipe || !count(glass) || !count(recipe.material)) return null;
+      bag[glass]--;
+      bag[recipe.material]--;
+      add(action.item);
+      break;
+    }
     case "craft-float":
       if (!count("fishing-net") || !count("island-glass-ball")) return null;
       bag["fishing-net"]--;
