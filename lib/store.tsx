@@ -39,7 +39,7 @@ import { getScheduleStatus } from "./schedule";
 import { getTravelingMerchantStock, isShelbyBlueprintNeeded } from "./travelingMerchants";
 import { getOlliInkReward, OLLI_ART_BACKGROUNDS, OLLI_ART_PATTERNS, OLLI_ART_STAMPS, OLLI_INK_IDS, OlliHidingLocation } from "./olli";
 import { NOTEBOOK_SECTIONS } from "./notebook";
-import { KITCHEN_RECIPES } from "./recipes";
+import { COOKIES_AND_MILK_DISH, COOKIES_AND_MILK_RECIPE_CARD, KITCHEN_RECIPES, cookiesAndMilkUnlocked } from "./recipes";
 import { BASIC_SHELL_PATTERNS, defaultPaintedShellName, NOTEBOOK_SHELL_PATTERNS, PAINTABLE_SHELL_IDS, SHELL_PAINT_COLORS, SUNNY_QUEST_PATTERN } from "./shellPainting";
 import { AQUARIUM_SHELL_MILESTONES, aquariumDateKey, getAquariumSpecies, type AquariumResident } from "./aquarium";
 import { getEarnedSeaGlassSisterRewards, getSeaGlassSisterItemGiftPool, sisterRewardClaimId } from "./seaGlassSisterRewards";
@@ -1371,8 +1371,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         coveTreasuresDiscovered: itemId.startsWith('pottery-fragment-') || itemId.startsWith('tide-trinket-') || ['pearl-cream', 'pearl-chocolate', 'pearl-globe'].includes(itemId)
           ? { ...s.coveTreasuresDiscovered, [itemId]: true } : s.coveTreasuresDiscovered,
         sandDollars: isSandDollar ? s.sandDollars + 1 : s.sandDollars,
-        notebookDiscovered: isSandDollar
-          ? { ...s.notebookDiscovered, "shell-sanddollar": true }
+        notebookDiscovered: isSandDollar || itemId === COOKIES_AND_MILK_RECIPE_CARD
+          ? { ...s.notebookDiscovered, [itemId]: true }
           : s.notebookDiscovered,
         bucketCount,
         bucketsFilled,
@@ -1728,6 +1728,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   };
 
   const cook = (cost: { itemId: string; count: number }[], outputItemId: string, outputCount = 1) => {
+    if (outputItemId === COOKIES_AND_MILK_DISH && !cookiesAndMilkUnlocked(stateRef.current)) return false;
     if (isStockingRecipe(outputItemId) && !stockingPatternsUnlocked(stateRef.current.crafted)) return false;
     if (outputItemId === "food-golden-island-pumpkin-pie") {
       const pumpkins = ["white-pumpkin", "yellow-pumpkin", "green-pumpkin", "blue-pumpkin", "carnelian-crystal-pumpkin"];
