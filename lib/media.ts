@@ -39,6 +39,7 @@ export const SCENES = {
 };
 
 export const MUSIC = {
+  offshoreIsland: "/audio/offshore-island/shoreline-glass.mp3",
   seaGlassSpa: "/audio/Seaside%20Serenade.mp3",
   islandRetreat: "/audio/Petals%20%26%20Ocean%20Breeze.mp3",
   snowyWinterCove: "/audio/Snowy%27s%20Winter%20Playground.mp3",

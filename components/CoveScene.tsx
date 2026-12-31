@@ -373,9 +373,9 @@ export default function CoveScene() {
   }, []);
 
   useEffect(() => {
-    if (state.rowboatRepaired) setMusicOverride(dockMusic ?? "cove");
+    if (state.rowboatRepaired) setMusicOverride(dockOpen && islandOpen ? "offshoreIsland" : dockMusic ?? "cove");
     return () => setMusicOverride(null);
-  }, [state.rowboatRepaired, dockMusic, setMusicOverride]);
+  }, [state.rowboatRepaired, dockOpen, islandOpen, dockMusic, setMusicOverride]);
 
   if (!state.rowboatRepaired) {
     return (
